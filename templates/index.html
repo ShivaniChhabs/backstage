@@ -728,6 +728,7 @@
       .table-wrap { max-height: calc(100vh - 155px); }
     }
   </style>
+  <link rel="stylesheet" href="/static/backstage.css">
 </head>
 <body>
 
@@ -787,6 +788,9 @@
     <div class="nav-label" style="margin-top:12px">Views</div>
     <div class="nav-item active" onclick="switchSection('calendar', this)">
       <span style="font-size:14px">📅</span> Calendar
+    </div>
+    <div class="nav-item" onclick="switchSection('needs', this)">
+      <span style="font-size:14px">✋</span> Needs queue <span class="bs-nav-count" id="needs-count"></span>
     </div>
     <div class="nav-item" onclick="switchSection('feed', this)">
       <span style="font-size:14px">📱</span> Grid preview
@@ -931,19 +935,11 @@
     </div>
   </div>
 
-  <!-- Calendar Section -->
-  <div id="section-calendar" style="display:none">
-    <div class="content">
-      <div class="month-nav">
-        <button class="month-btn" onclick="changeMonth(-1)">&#8249;</button>
-        <h2 id="month-label"></h2>
-        <button class="month-btn" onclick="changeMonth(1)">&#8250;</button>
-      </div>
-      <div class="calendar-outer">
-        <div id="cal-container"></div>
-      </div>
-    </div>
-  </div>
+  <!-- Calendar Section (static/backstage.js) -->
+  <div id="section-calendar" style="display:none"><div class="content" id="cal-root"></div></div>
+
+  <!-- Needs queue (static/backstage.js) -->
+  <div id="section-needs" style="display:none"><div class="content" id="needs-root"></div></div>
 
   <!-- Add Record Modal -->
   <div id="add-record-modal" class="modal-backdrop">
@@ -957,28 +953,8 @@
     </div>
   </div>
 
-  <!-- Instagram Feed Section -->
-  <div id="section-feed" style="display:none">
-    <div class="content" style="max-width:640px; margin:0 auto; padding-top:24px">
-      <!-- Phone frame -->
-      <div class="phone-frame">
-        <div class="phone-header">
-          <div class="phone-handle"></div>
-          <div class="phone-profile">
-            <div class="phone-avatar">DR</div>
-            <div>
-              <div class="phone-username">dressrehearsal.app</div>
-              <div class="phone-postcount" id="feed-post-count">— posts</div>
-            </div>
-          </div>
-        </div>
-        <div class="feed-loading" id="feed-loading">
-          <div class="spinner"></div> Loading feed…
-        </div>
-        <div class="feed-grid" id="feed-grid"></div>
-      </div>
-    </div>
-  </div>
+  <!-- Grid preview (static/backstage.js) -->
+  <div id="section-feed" style="display:none"><div class="content" id="grid-root"></div></div>
 
   <!-- Promote Record Modal -->
   <div class="modal-backdrop" id="promote-modal" onclick="closePromoteModal()">
@@ -1057,12 +1033,9 @@
     </div>
   </div>
 
-  <!-- Feed detail modal -->
-  <div class="feed-modal-backdrop" id="feed-modal" onclick="closeFeedModal(event)">
-    <div class="feed-modal-box" onclick="event.stopPropagation()">
-      <button class="feed-modal-close" onclick="closeFeedModal()">✕</button>
-      <div class="feed-modal-inner" id="feed-modal-inner"></div>
-    </div>
+  <!-- Post detail (static/backstage.js) -->
+  <div class="bs-modal-backdrop" id="post-modal" onclick="if(event.target===this) closePostDetail()">
+    <div class="bs-modal" id="post-modal-inner"></div>
   </div>
 
 </div>
@@ -1117,9 +1090,9 @@
 
   // ── Section switching ──
   function switchSection(section, el) {
-    document.getElementById('section-table').style.display    = section === 'table'    ? '' : 'none';
-    document.getElementById('section-calendar').style.display = section === 'calendar' ? '' : 'none';
-    document.getElementById('section-feed').style.display     = section === 'feed'     ? '' : 'none';
+    ['table', 'calendar', 'feed', 'needs'].forEach(name => {
+      document.getElementById('section-' + name).style.display = section === name ? '' : 'none';
+    });
     document.getElementById('add-field-btn').style.display    = section === 'table'    ? '' : 'none';
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     if (el) el.classList.add('active');
@@ -1133,6 +1106,11 @@
       document.getElementById('topbar-title').textContent = 'Grid preview';
       document.getElementById('record-count').textContent = '';
       loadFeed();
+    }
+    if (section === 'needs') {
+      document.getElementById('topbar-title').textContent = 'Needs queue';
+      document.getElementById('record-count').textContent = '';
+      loadNeedsQueue();
     }
   }
 
@@ -1157,6 +1135,7 @@
     document.getElementById('section-table').style.display    = '';
     document.getElementById('section-calendar').style.display = 'none';
     document.getElementById('section-feed').style.display     = 'none';
+    document.getElementById('section-needs').style.display    = 'none';
     document.getElementById('add-field-btn').style.display    = '';
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     if (el) el.classList.add('active');
@@ -2119,82 +2098,6 @@
     }
   });
 
-  // ── Calendar ──
-  let allCalData = [], calYear, calMonth;
-
-  // First slide's rendered image, if any. slides = [{template, content, image_url}, ...]
-  function firstSlideUrl(post) {
-    const slides = Array.isArray(post.slides) ? post.slides : [];
-    return (slides[0] && slides[0].image_url) || null;
-  }
-
-  async function loadCalendar() {
-    const now = new Date();
-    if (!calYear) { calYear = now.getFullYear(); calMonth = now.getMonth(); }
-    // Phase 2 replaces this with the Mon–Fri series-slot calendar.
-    const rows = POSTS_TABLE_ID
-      ? await authFetch(`/api/records/${POSTS_TABLE_ID}`).then(r => r.json())
-      : [];
-    allCalData = rows.filter(r => r.post_date).map(r => ({
-      date:  r.post_date,
-      label: r.title || '(post)',
-      type:  'other',
-      thumb: firstSlideUrl(r),
-      full:  firstSlideUrl(r),
-    }));
-    renderCalendar();
-  }
-
-  function changeMonth(delta) {
-    calMonth += delta;
-    if (calMonth < 0)  { calMonth = 11; calYear--; }
-    if (calMonth > 11) { calMonth = 0;  calYear++; }
-    renderCalendar();
-  }
-
-  function renderCalendar() {
-    const months = ['January','February','March','April','May','June',
-                    'July','August','September','October','November','December'];
-    document.getElementById('month-label').textContent = `${months[calMonth]} ${calYear}`;
-
-    const today = new Date();
-    const firstDay = new Date(calYear, calMonth, 1).getDay();
-    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
-    const monthStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}`;
-    const byDate = {};
-    allCalData.forEach(p => {
-      if (!p.date.startsWith(monthStr)) return;
-      const d = parseInt(p.date.split('-')[2]);
-      if (!byDate[d]) byDate[d] = [];
-      byDate[d].push(p);
-    });
-
-    let html = '<div class="calendar-grid">';
-    days.forEach(d => html += `<div class="cal-header">${d}</div>`);
-    for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
-    for (let d = 1; d <= daysInMonth; d++) {
-      const isToday = d === today.getDate() && calMonth === today.getMonth() && calYear === today.getFullYear();
-      html += `<div class="cal-day${isToday ? ' today' : ''}">`;
-      html += `<div class="cal-day-num">${d}</div>`;
-
-      const post = (byDate[d] || [])[0];
-      if (post) {
-        html += `<div class="cal-post-label ${post.type}" title="${escHtml(post.label)}">${escHtml(post.label)}</div>`;
-        if (post.thumb) {
-          html += `<img class="cal-thumb" src="${escHtml(post.thumb)}" alt="${escHtml(post.label)}"
-            data-src="${escHtml(post.full || post.thumb)}" data-label="${escHtml(post.label)}"
-            onclick="openModal(this.dataset.src,this.dataset.label)"
-            onerror="this.style.display='none'">`;
-        }
-      }
-      html += `</div>`;
-    }
-    html += '</div>';
-    document.getElementById('cal-container').innerHTML = html;
-  }
-
   // ── Add Record ──
 
   // Fields that are auto-managed / attachment fields — skip in the add form
@@ -2300,136 +2203,6 @@
       alert('Could not save: ' + await errorText(res));
     }
   }
-
-  // ── Grid preview ──
-  // Phase 2 limits this to Approved/Posted posts in 4:5 portrait tiles.
-  async function loadFeed() {
-    document.getElementById('feed-loading').style.display = 'flex';
-    document.getElementById('feed-grid').innerHTML = '';
-
-    const rows = POSTS_TABLE_ID
-      ? await authFetch(`/api/records/${POSTS_TABLE_ID}`).then(r => r.json())
-      : [];
-    const posts = rows.filter(r => (r[STATUS_FIELD] || '').toLowerCase() !== 'unused');
-
-    // Sort newest first (Instagram order)
-    posts.sort((a, b) => (b.post_date || '').localeCompare(a.post_date || ''));
-
-    // Move pinned post to index 0 — fetch from server so it's shared across all browsers/devices
-    let pinnedId = null;
-    try {
-      const pinRes = await authFetch('/api/settings/pinnedPostId');
-      pinnedId = (await pinRes.json()).value || null;
-    } catch {}
-    if (pinnedId) {
-      const pinnedIdx = posts.findIndex(p => p._id === pinnedId);
-      if (pinnedIdx > 0) {
-        const [pinned] = posts.splice(pinnedIdx, 1);
-        posts.unshift(pinned);
-      }
-    }
-
-    document.getElementById('feed-loading').style.display = 'none';
-    document.getElementById('feed-post-count').textContent = `${posts.length} posts`;
-
-    const grid = document.getElementById('feed-grid');
-    posts.forEach(post => {
-      const status     = (post[STATUS_FIELD] || '').toLowerCase();
-      const isPosted   = status === 'posted';
-      const isCarousel = Array.isArray(post.slides) && post.slides.length > 1;
-      const thumb      = firstSlideUrl(post) || '';
-
-      const cell = document.createElement('div');
-      cell.className = 'feed-cell';
-      cell.dataset.id = post._id;
-
-      if (thumb) {
-        cell.innerHTML = `<img src="${escHtml(thumb)}" alt="${escHtml(post.title || '')}"
-          onerror="this.onerror=null;this.style.opacity='0.3'">`;
-      } else {
-        cell.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;
-          justify-content:center;background:#f0f0ee;color:#aeaeb2;font-size:11px;
-          text-align:center;padding:8px">${escHtml(post.title || '—')}</div>`;
-      }
-
-      if (!isPosted && status) {
-        const cls   = {'needs you':'needs','approved':'approved'}[status] || 'draft';
-        const label = post[STATUS_FIELD];
-        cell.innerHTML += `<div class="feed-badge ${cls}">${label}</div>`;
-      }
-
-      if (post._id === pinnedId) {
-        cell.innerHTML += `<div class="feed-pin-icon">📌</div>`;
-      }
-
-      if (isCarousel) cell.innerHTML += `<div class="feed-carousel-icon">⧉</div>`;
-
-      cell.addEventListener('click', () => openFeedModal(post));
-      grid.appendChild(cell);
-    });
-  }
-
-  function openFeedModal(post) {
-    const slideUrls  = (Array.isArray(post.slides) ? post.slides : []).map(s => s.image_url).filter(Boolean);
-    const status     = post[STATUS_FIELD] || '';
-    const date       = post.post_date
-      ? new Date(post.post_date + 'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
-      : '—';
-    const badgeCls = {'Posted':'status-posted','Needs you':'status-needs','Approved':'status-approved',
-                      'Draft':'status-draft'}[status] || 'status-default';
-
-    let imgHtml = '';
-    if (slideUrls.length > 1) {
-      imgHtml = `<div class="feed-modal-carousel">${slideUrls.map(u => `<img src="${escHtml(u)}" alt="">`).join('')}</div>`;
-    } else if (slideUrls.length === 1) {
-      imgHtml = `<img class="feed-modal-img" src="${escHtml(slideUrls[0])}" alt="">`;
-    }
-
-    // pinnedId was fetched at loadFeed time and stamped on each cell via data attr — re-read from DOM
-    const pinnedIcon = document.querySelector('.feed-pin-icon');
-    const pinnedIdInGrid = pinnedIcon ? pinnedIcon.closest('.feed-cell')?.dataset?.id : null;
-    const isPinned = post._id === pinnedIdInGrid;
-    const pinLabel = isPinned ? '📌 Unpin from top' : '📌 Pin to top';
-
-    document.getElementById('feed-modal-inner').innerHTML = `
-      ${imgHtml}
-      <div class="feed-modal-meta">
-        <div class="feed-modal-title">${escHtml(post.title || '—')}</div>
-        <div class="feed-modal-row">
-          ${post.series ? `<span class="feed-type-tag other">${escHtml(post.series)}</span>` : ''}
-          <span class="status-badge ${badgeCls}">${escHtml(status || '—')}</span>
-          <span class="feed-modal-date">${date}</span>
-        </div>
-        ${post.caption ? `<div class="feed-modal-caption">${escHtml(post.caption)}</div>` : ''}
-        <button class="feed-pin-btn" onclick="togglePin('${post._id}')">${pinLabel}</button>
-      </div>`;
-
-    document.getElementById('feed-modal').classList.add('open');
-  }
-
-  async function togglePin(postId) {
-    const pinRes = await authFetch('/api/settings/pinnedPostId');
-    const current = (await pinRes.json()).value || null;
-    const newVal  = current === postId ? null : postId;
-    await authFetch('/api/settings/pinnedPostId', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: newVal }),
-    });
-    document.getElementById('feed-modal').classList.remove('open');
-    loadFeed();
-  }
-
-  function closeFeedModal(e) {
-    if (e && e.target !== document.getElementById('feed-modal')) return;
-    document.getElementById('feed-modal').classList.remove('open');
-  }
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      document.getElementById('feed-modal').classList.remove('open');
-      document.getElementById('modal').classList.remove('open');
-    }
-  });
 
   // ── Auth ──
   let _apiKey = localStorage.getItem('apiKey') || '';
@@ -2748,7 +2521,11 @@
 
   // ── Init ──
   initAuth();
-  if (_apiKey) { switchSection('calendar', document.querySelector('.nav-item.active')); }
+  // Wait for static/backstage.js, which defines the Calendar and other views.
+  window.addEventListener('DOMContentLoaded', () => {
+    if (_apiKey) { switchSection('calendar', document.querySelector('.nav-item.active')); }
+  });
 </script>
+<script src="/static/backstage.js"></script>
 </body>
 </html>

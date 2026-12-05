@@ -217,5 +217,36 @@ class TestSeed(Base):
         self.assertEqual(self.post("posts", {"formula_id": olive["_id"]})[0], 201)
 
 
+class TestPostedAndUpload(Base):
+    def test_posted_requires_approved(self):
+        pid = self.ok_post("posts", {"title": "Ship it"})
+        code, body = self.patch("posts", pid, {"status": "Posted"})
+        self.assertEqual(code, 400)
+        self.assertIn("Approve", body["error"])
+        self.assertEqual(self.patch("posts", pid, {"status": "Approved"})[0], 200)
+        self.assertEqual(self.patch("posts", pid, {"status": "Posted"})[0], 200)
+        n = self.ok_post("needs", {"type": "Other", "ask": "One open thing", "post_id": pid})
+        self.assertEqual(self.patch("posts", pid, {"status": "Posted"})[0], 200)  # unchanged status is fine
+        self.c.delete(f"/api/records/needs/{n}", headers=S)
+
+    def test_upload_local(self):
+        import io
+        A.UPLOAD_DIR = os.path.join(_TMP, "uploads")
+        self.assertEqual(self.c.post("/api/upload", headers=S).status_code, 400)
+        r = self.c.post("/api/upload", headers=S, content_type="multipart/form-data",
+                        data={"file": (io.BytesIO(b"hello"), "a.txt", "text/plain")})
+        self.assertEqual(r.status_code, 400)
+        r = self.c.post("/api/upload", content_type="multipart/form-data",
+                        data={"file": (io.BytesIO(b"\xff\xd8x"), "a.jpg", "image/jpeg")})
+        self.assertEqual(r.status_code, 401)
+        r = self.c.post("/api/upload", headers=S, content_type="multipart/form-data",
+                        data={"file": (io.BytesIO(b"\xff\xd8x"), "a.jpg", "image/jpeg")})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        url = r.get_json()["url"]
+        self.assertTrue(url.endswith(".jpg"))
+        path = "/" + url.split("/", 3)[3]
+        self.assertEqual(self.c.get(path).data, b"\xff\xd8x")   # served without a key
+
+
 if __name__ == "__main__":
     unittest.main()

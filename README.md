@@ -22,7 +22,7 @@ Slide rendering runs on a Mac, not on Vercel:
 ```
 
 - **Flask** backend, no build step.
-- **Single HTML file** frontend (`templates/index.html`): no npm, no React.
+- **Plain HTML/JS** frontend (`templates/index.html` + `static/backstage.js`): no npm, no React, no build.
 - **pg8000**, not psycopg2: pure Python, works on Vercel serverless.
 - **NullPool**: no connection pool across serverless invocations.
 - Playwright's browser is too large for a Vercel function, so rendering is local only.
@@ -33,9 +33,13 @@ Slide rendering runs on a Mac, not on Vercel:
 Backstage/
 ├── app.py              # Flask routes, auth, table config, validation
 ├── db.py               # All SQL (SQLite locally, Postgres in production)
+├── cloud.py            # Cloudinary upload (production)
 ├── templates/
-│   ├── index.html      # Entire frontend (HTML + CSS + JS)
+│   ├── index.html      # Frontend shell, table view, shared helpers
 │   └── docs.html       # API reference, served at /docs
+├── static/
+│   ├── backstage.js    # Calendar, Grid preview, Needs queue, Post detail
+│   └── backstage.css
 ├── requirements.txt
 ├── vercel.json         # Routes everything to app.py
 ├── Procfile            # For non-Vercel hosts
@@ -70,6 +74,7 @@ Open http://127.0.0.1:5000 and log in with one of your `API_KEYS`. Or double-cli
 |---|---|---|
 | `API_KEYS` | `.env` locally, Vercel in production | `key:name` pairs, comma-separated. The name is saved as `updated_by`. The app refuses requests (500) if unset. |
 | `DATABASE_URL` | Vercel only | Neon connection string. Unset locally → SQLite. |
+| `CLOUDINARY_URL` | Vercel (and your Mac for rendering) | `cloudinary://KEY:SECRET@CLOUD`. Unset locally → uploads go to `uploads/`. |
 
 Generate a key: `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`
 

@@ -383,10 +383,12 @@ def _posts_rule(rec, before, lookup, rid):
                 raise RuleError(f"slide {i}: image_url must start with https://")
 
     status = rec.get("status")
+    if rid and status == "Posted" and before.get("status") not in ("Approved", "Posted"):
+        raise RuleError("Approve the post before marking it Posted.")
     if rid and status in ("Approved", "Posted") and status != before.get("status"):
         open_needs = open_needs_for(rid, lookup)
         if open_needs:
-            raise RuleError(f"This post has {len(open_needs)} open Needs. Finish them before "
+            raise RuleError(f"This post has {len(open_needs)} open Need{'' if len(open_needs) == 1 else 's'}. Finish {'it' if len(open_needs) == 1 else 'them'} before "
                             f"marking it {status}.")
 
 

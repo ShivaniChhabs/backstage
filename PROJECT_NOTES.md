@@ -12,7 +12,7 @@ Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
 |---|---|---|
 | 0 | Copy Airtable Dupe, strip Meridian, local git repo | ✅ Done 2026-12-05 |
 | 1 | Data model (8 tables), per-user keys + `updated_by`, server-side rules, seed script | ✅ Done 2026-12-05 |
-| 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | 🔜 |
+| 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | ✅ Done 2026-12-05 |
 | 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | 🔜 |
 | 4 | Content Bible drafts in `content-bible/` | 🔜 (independent of 1–3) |
 | 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | 🔜 |
@@ -34,6 +34,20 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
 - **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
 - **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 2 log (2026-12-05)
+
+- New views live in `static/backstage.js` + `static/backstage.css`; `index.html` keeps the table view and shared helpers. Old calendar/feed code removed (its CSS is still in `index.html`, unused).
+- **Calendar**: Mon–Fri month grid. Empty days show that weekday's series as a "+ draft" slot (creates a Draft with date + series and opens it). Fridays alternate Play Theme / Outfit Repeater from the nearest Friday post; with none yet it says "Play Theme or Outfit Repeater". December shows a Color of the Year banner. Weekend posts are listed under the grid. On phones it becomes a one-column list.
+- **Grid preview**: Approved + Posted, newest first, 4:5 tiles in a phone frame; "Approved" badge until posted; pinned post (setting `pinned_post_id`) first; carousel icon for multi-slide posts.
+- **Needs queue**: open Needs by due date (overdue in red), big Upload / Done buttons. "Approve" label for Photo/Joke approval. Handwriting can't be marked Done until a photo is uploaded. Photos are shrunk to 2000px JPEG in the browser before upload. Recently done list with reopen. Sidebar badge shows the open count.
+- **Post detail**: title, date, series, caption (warns on >5 hashtags, em dash, "save this", >2200 chars), Pinterest title (100), X text (280), notes, formula (formulas with unverified colors are disabled and say which color), ratio bar, verified-only facts/tips checklists, assets, app slide, open Needs + add a Need. Save sends only changed fields; server errors show inline.
+- **Download for posting**: copies the caption to the clipboard and downloads `<date>-<slug>.zip` with `01-<template>.png`… and `caption.txt` (zip built in the browser, no library).
+- **Mark posted** only appears on Approved posts; server also refuses Posted unless the post was Approved (creating a post as Posted directly is still allowed, for backfilling history).
+- **Uploads**: `POST /api/upload` → Cloudinary when `CLOUDINARY_URL` is set (`cloud.py`, signed upload, untested until the account exists), else `uploads/` locally. Refuses on Vercel/Postgres without Cloudinary.
+- Tested in the browser at desktop and phone size against a copy of the DB: calendar, slot → draft, detail save, formula blocking, zip download (validated with Python `zipfile`), Mark posted, pin, grid, upload + Done, Approve blocked while a Need is open. 16 unit tests pass.
 
 ---
 

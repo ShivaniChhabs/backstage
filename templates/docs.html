@@ -170,6 +170,7 @@
     <tbody>
       <tr><td>Posts may only link verified facts and tips, and formulas whose colors are all verified (checked when the link changes)</td><td>400</td></tr>
       <tr><td>A post can't become Approved or Posted while it has open Needs</td><td>400</td></tr>
+      <tr><td>An existing post can only be marked Posted after it was Approved</td><td>400</td></tr>
       <tr><td>Opening a Needs row on a Draft or Approved post sets it to "Needs you"; closing or deleting the last open one sets it back to Draft</td><td>automatic</td></tr>
       <tr><td>Formula ratios add up to 100; each color listed once</td><td>400</td></tr>
       <tr><td>Hex is <code>#RRGGBB</code> (normalised to upper case); a color can't be verified without one; rgb is calculated</td><td>400 / automatic</td></tr>
@@ -554,6 +555,26 @@ curl "$BASE/api/records/posts?status=Draft" \
   -H "X-API-Key: YOUR_KEY" \
   -H "Content-Type: application/json" \
   -d '{"value": "recAbC1234567890"}'</pre>
+
+
+  <!-- ── upload ── -->
+  <div class="ep"><span class="method POST">POST</span><span class="path">/api/upload</span></div>
+  <p class="desc">Uploads one image (JPEG, PNG, WebP or HEIC, max 8 MB) and returns its URL. Use it for Needs
+  uploads (handwriting, photos). In production the file goes to Cloudinary (<code>CLOUDINARY_URL</code>);
+  locally, without Cloudinary, it is saved to <code>uploads/</code> and served from <code>/uploads/&lt;name&gt;</code>.
+  The web app shrinks phone photos to 2000px before sending, because Vercel rejects bodies over about 4.5 MB.</p>
+
+  <div class="label">Request</div>
+  <pre>multipart/form-data, field "file"</pre>
+
+  <div class="label">Response</div>
+  <pre>{ "url": "https://res.cloudinary.com/.../backstage/uploads/20261205-ab12cd34ef56.jpg" }</pre>
+
+  <div class="label">curl</div>
+  <pre>curl -X POST $BASE/api/upload \
+  -H "X-API-Key: YOUR_KEY" \
+  -F file=@handwriting.jpg</pre>
+  <p class="desc">Then save it on the Need: <code>PATCH /api/update/needs/:id</code> with <code>{"fields": {"upload": "&lt;url&gt;"}}</code>.</p>
 
 
   <!-- ── Gotchas ─────────────────────────────────────────────────────────── -->

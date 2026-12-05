@@ -18,6 +18,8 @@ Environment variables (.env locally, Vercel dashboard in production)
 ---------------------------------------------------------------------
 API_KEYS      — key:name pairs, see above
 DATABASE_URL  — Neon PostgreSQL connection string (production only; SQLite locally)
+CLOUDINARY_URL — cloudinary://<api_key>:<api_secret>@<cloud_name>, for uploads.
+                 Unset locally → files go to uploads/ (never on Vercel).
 PORT          — defaults to 5000 locally
 """
 
@@ -28,12 +30,15 @@ from datetime import datetime, timezone
 
 load_dotenv()  # Must run before importing db — db.py reads DATABASE_URL at import time
 
-from flask import Flask, render_template, jsonify, request, g
+from flask import Flask, render_template, jsonify, request, g, send_from_directory
 import db as database
 import backstage as bs
 from backstage import RuleError
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024   # uploads are resized in the browser first
+
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
@@ -55,8 +60,8 @@ _KEYS = _parse_keys(os.getenv("API_KEYS"))
 @app.before_request
 def check_auth():
     """Require a valid key on everything except the page shell and docs. Fails closed."""
-    if request.path in ("/", "/docs"):
-        return
+    if request.path in ("/", "/docs") or request.path.startswith(("/static/", "/uploads/")):
+        return   # page shell, docs, JS/CSS, and locally stored uploads (random file names)
     if not _KEYS:
         return jsonify({"error": "Server misconfiguration: API_KEYS not set"}), 500
     key = request.headers.get("X-API-Key") or request.args.get("key")
@@ -514,6 +519,50 @@ def settings(key):
         return jsonify({"error": "Missing value"}), 400
     database.set_setting(key, body["value"])
     return jsonify({"ok": True})
+
+
+# ── Uploads ───────────────────────────────────────────────────────────────────
+
+_UPLOAD_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp",
+                 "image/heic": ".heic"}
+
+
+@app.route("/api/upload", methods=["POST"])
+def upload():
+    """
+    POST /api/upload (multipart, field "file") → {"url": "https://..."}
+
+    Stores to Cloudinary when CLOUDINARY_URL is set. Otherwise, locally only,
+    saves to uploads/ and serves it from /uploads/<name>.
+    """
+    f = request.files.get("file")
+    if not f:
+        return jsonify({"error": "No file. Send multipart form field 'file'."}), 400
+    ext = _UPLOAD_TYPES.get(f.mimetype)
+    if not ext:
+        return jsonify({"error": f"Unsupported file type {f.mimetype}. Use JPEG, PNG or WebP."}), 400
+    data = f.read()
+    name = f"{datetime.now(timezone.utc):%Y%m%d}-{uuid.uuid4().hex[:12]}{ext}"
+
+    if os.getenv("CLOUDINARY_URL"):
+        import cloud
+        try:
+            url = cloud.upload_to_cloudinary(data, name, folder="backstage/uploads")
+        except Exception as e:
+            return jsonify({"error": f"Cloudinary upload failed: {e}"}), 502
+        return jsonify({"url": url})
+
+    if os.getenv("VERCEL") or database.PG:
+        return jsonify({"error": "Uploads need CLOUDINARY_URL in production"}), 500
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    with open(os.path.join(UPLOAD_DIR, name), "wb") as out:
+        out.write(data)
+    return jsonify({"url": request.host_url.rstrip("/") + "/uploads/" + name})
+
+
+@app.route("/uploads/<path:name>")
+def uploaded_file(name):
+    return send_from_directory(UPLOAD_DIR, name)
 
 
 @app.route("/api/db-status")
