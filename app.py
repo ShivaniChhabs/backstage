@@ -1,191 +1,124 @@
 """
 app.py — Backstage
 ==================
-Flask backend. Handles all HTTP routes and authentication.
-All data reads/writes go through db.py — this file contains no SQL.
+Flask backend: HTTP routes, auth, and table configuration.
+Content rules live in backstage.py; all SQL lives in db.py.
 
 Authentication
 --------------
-Every route except GET / requires an X-API-Key header (or ?key= query param).
-Valid keys are loaded from the API_KEYS environment variable (comma-separated).
-The frontend stores the key in localStorage and injects it on every request via authFetch().
+Every route except GET / and GET /docs requires an X-API-Key header (or ?key=).
+API_KEYS holds one key per person as key:name pairs, comma-separated:
 
-Environment variables (set in .env locally, Vercel dashboard in production)
----------------------------------------------------------------------------
-API_KEYS      — comma-separated valid access keys e.g. "key1,key2"
-DATABASE_URL  — Neon PostgreSQL connection string (production only; SQLite used locally)
-PORT          — set automatically by Vercel/Render; defaults to 5000 locally
+    API_KEYS=abc123:shivani,def456:cofounder
+
+The name is recorded as created_by / updated_by on every write. A bare key
+without ":name" is accepted and recorded as "api".
+
+Environment variables (.env locally, Vercel dashboard in production)
+---------------------------------------------------------------------
+API_KEYS      — key:name pairs, see above
+DATABASE_URL  — Neon PostgreSQL connection string (production only; SQLite locally)
+PORT          — defaults to 5000 locally
 """
 
 from dotenv import load_dotenv
 import os
+import uuid
+from datetime import datetime, timezone
 
 load_dotenv()  # Must run before importing db — db.py reads DATABASE_URL at import time
 
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, g
 import db as database
+import backstage as bs
+from backstage import RuleError
 
 app = Flask(__name__)
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
-# Load valid API keys from environment. Split on comma, strip whitespace, drop blanks.
-# If API_KEYS is not set (e.g. local dev without .env), _VALID_KEYS is empty and all
-# requests are allowed through — so local dev works without any key.
-_VALID_KEYS = {k.strip() for k in os.getenv("API_KEYS", "").split(",") if k.strip()}
+def _parse_keys(raw):
+    keys = {}
+    for entry in (raw or "").split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        key, _, name = entry.partition(":")
+        keys[key.strip()] = name.strip() or "api"
+    return keys
+
+
+_KEYS = _parse_keys(os.getenv("API_KEYS"))
 
 
 @app.before_request
 def check_auth():
-    """
-    Runs before every request. Enforces API key authentication on all routes
-    except the root page (which serves the login UI itself).
-
-    Key can be passed as:
-      - Header:      X-API-Key: <key>
-      - Query param: ?key=<key>  (useful for AI agents or quick testing in a browser)
-
-    Returns 401 JSON if the key is missing or invalid.
-    If API_KEYS env var is not set, all requests are allowed (useful for local dev).
-    """
+    """Require a valid key on everything except the page shell and docs. Fails closed."""
     if request.path in ("/", "/docs"):
-        return  # Always serve the login page and docs — auth happens client-side first
-    key = request.headers.get("X-API-Key") or request.args.get("key")
-    if _VALID_KEYS and key in _VALID_KEYS:
-        return  # Valid key
-    if not _VALID_KEYS:
-        # API_KEYS env var is not set — fail closed in all environments.
-        # Set API_KEYS in your .env (local) or Vercel dashboard (production).
+        return
+    if not _KEYS:
         return jsonify({"error": "Server misconfiguration: API_KEYS not set"}), 500
-    return jsonify({"error": "Unauthorized"}), 401
+    key = request.headers.get("X-API-Key") or request.args.get("key")
+    if key not in _KEYS:
+        return jsonify({"error": "Unauthorized"}), 401
+    g.user = _KEYS[key]
 
 
-# ── Table configuration ────────────────────────────────────────────────────────
+# ── Table configuration ───────────────────────────────────────────────────────
 #
-# All tables — core and user-created — use the same config format and the same
-# DB-backed storage. There is no "dynamic vs fixed" distinction at runtime.
-#
-# Core tables are seeded to the DB once at startup (if not already present).
-# After that the DB is the source of truth — edits via /api/tables/<id> persist.
-# Core tables cannot be deleted via the API.
+# Core tables come from backstage.CORE_TABLES (code is the source of truth).
+# Fields added to a core table through POST /api/fields are stored in the DB
+# and appended. Extra tables created through POST /api/tables live in the DB.
 
-# IDs that cannot be deleted via the API. Backstage's tables (posts, needs,
-# colors, formulas, facts, tips, assets, series) are defined in Phase 1.
-CORE_TABLE_IDS = frozenset()
-
-# Seed configs written to DB on first cold start. List order drives sidebar order.
-# DB takes priority after first seed, so API edits are durable.
-_CORE_TABLE_SEEDS = []
-
-# ── In-memory state (populated from DB at startup) ─────────────────────────────
-TABLES      = []   # [{"name": str, "id": str}] — ordered, drives the sidebar
-VALID_IDS   = set()
-DATE_SORTED = set()
-TABLE_FIELDS = {}  # table_id → set of valid field names (strict validation)
-FIELD_SCHEMA = {}  # table_id → {field_name: {type, choices}}
-_ALL_CONFIGS = {}  # table_id → full config dict (single source of truth)
-
-
-def _build_in_memory(table_id, cfg):
-    """Sync one table config into all in-memory structures."""
-    existing = next((t for t in TABLES if t["id"] == table_id), None)
-    if existing:
-        existing["name"] = cfg["name"]
-    else:
-        TABLES.append({"name": cfg["name"], "id": table_id})
-    VALID_IDS.add(table_id)
-    _ALL_CONFIGS[table_id] = cfg
-
-    field_defs = cfg.get("fields", [])
-    TABLE_FIELDS[table_id] = {f["name"] for f in field_defs}
-
-    if cfg.get("sort") == "date" or any(f["type"] == "date" for f in field_defs):
-        DATE_SORTED.add(table_id)
-    else:
-        DATE_SORTED.discard(table_id)
-
-    schema = {}
-    for f in field_defs:
-        if f["type"] == "singleSelect":
-            schema[f["name"]] = {"type": "singleSelect", "choices": f.get("choices", [])}
-        elif f["type"] == "checkbox":
-            schema[f["name"]] = {"type": "checkbox"}
-    FIELD_SCHEMA[table_id] = schema
-
-
-# ── Field validation ──────────────────────────────────────────────────────────
-
-def _validate_field(table_id, field, value):
-    """
-    Validate a field name and value against FIELD_SCHEMA.
-
-    For singleSelect fields: value must be one of the allowed choices (or None to clear).
-    For checkbox fields: value must be a boolean (or None to clear).
-    Fields not present in FIELD_SCHEMA (plain text, numbers, dates) are allowed through —
-    we don't have a complete schema for those types.
-
-    Returns (True, None) if valid, or (False, error_message) if invalid.
-    """
-    known = TABLE_FIELDS.get(table_id, set())
-    if known and field not in known:
-        if value is None:
-            return True, None  # Always allow clearing/removing any field, even unknown ones
-        return False, f"Unknown field '{field}' — not a valid field for this table"
-
-    schema = FIELD_SCHEMA.get(table_id, {})
-    field_info = schema.get(field)
-    if not field_info:
-        return True, None  # Not a typed field — no further validation needed
-    if value is None:
-        return True, None  # Clearing a field is always valid
-
-    if field_info["type"] == "singleSelect":
-        if value not in field_info["choices"]:
-            return False, f"Invalid value for '{field}': must be one of {field_info['choices']}"
-
-    elif field_info["type"] == "checkbox":
-        if not isinstance(value, bool):
-            return False, f"'{field}' must be true or false, got: {repr(value)}"
-
-    return True, None
+CONFIGS = {}   # table_id → config dict, in sidebar order
+TABLES = []    # [{"name", "id"}] — drives the sidebar
 
 
 def _load_all_tables():
-    """
-    Load all table configs from the DB and build in-memory state.
-
-    Core tables are seeded to the DB on first run if missing. After that the DB
-    is the source of truth — edits via /api/tables/<id> are durable.
-
-    Order guarantee: core tables appear first (in seed order), followed by any
-    user-created tables appended in DB insertion order.
-    """
     try:
-        db_configs = dict(database.load_all_table_configs())
+        stored = dict(database.load_all_table_configs())
     except Exception as e:
         print(f"[startup] DB read failed: {e}")
-        db_configs = {}
+        stored = {}
 
-    # Core tables — seed if absent, then build from DB (DB wins after first seed)
-    for table_id, seed_cfg in _CORE_TABLE_SEEDS:
-        if table_id not in db_configs:
+    CONFIGS.clear()
+    for tid, code_cfg in bs.CORE_TABLES:
+        cfg = {**code_cfg, "fields": list(code_cfg["fields"])}
+        known = {f["name"] for f in cfg["fields"]}
+        extras = [f for f in stored.get(tid, {}).get("fields", []) if f["name"] not in known]
+        cfg["fields"] += extras
+        if stored.get(tid) != cfg:
             try:
-                database.save_table_config(table_id, seed_cfg)
+                database.save_table_config(tid, cfg)
             except Exception as e:
-                print(f"[startup] Failed to seed {seed_cfg['name']}: {e}")
-            cfg = seed_cfg
-        else:
-            cfg = db_configs[table_id]
-        _build_in_memory(table_id, cfg)
-
-    # User-created tables (non-core) — append after core tables
-    for table_id, cfg in db_configs.items():
-        if table_id not in CORE_TABLE_IDS:
-            _build_in_memory(table_id, cfg)
+                print(f"[startup] Failed to save {cfg['name']}: {e}")
+        CONFIGS[tid] = cfg
+    for tid, cfg in stored.items():
+        if tid not in bs.CORE_IDS:
+            CONFIGS[tid] = cfg
+    TABLES[:] = [{"name": c["name"], "id": tid} for tid, c in CONFIGS.items()]
 
 
-# ── Initialise database on startup ────────────────────────────────────────────
+def _ensure_table(table_id):
+    """True if table_id exists. Reloads from the DB once on a miss (cold starts)."""
+    if table_id in CONFIGS:
+        return True
+    _load_all_tables()
+    return table_id in CONFIGS
+
+
+def _sort_field(cfg):
+    names = {f["name"] for f in cfg.get("fields", [])}
+    sort = cfg.get("sort")
+    if sort in names or sort == "created_at":
+        return sort
+    if sort == "date":   # older extra tables: first date field
+        return next((f["name"] for f in cfg["fields"] if f["type"] == "date"), "created_at")
+    if sort == "seq":
+        return "Seq"
+    return "created_at"
+
 
 try:
     database.init_db()
@@ -198,90 +131,160 @@ except Exception as _load_err:
     print(f"[startup] _load_all_tables failed: {_load_err}")
 
 
-def _ensure_table(table_id):
-    """
-    Returns True if table_id is valid.
-    On miss, retries a full reload from DB before giving up (handles transient
-    cold-start failures on Vercel serverless).
-    """
-    if table_id in VALID_IDS:
-        return True
-    _load_all_tables()
-    return table_id in VALID_IDS
+# ── Record operations (used by routes and by seed.py) ─────────────────────────
+
+class NotFound(Exception):
+    pass
+
+
+class Conflict(Exception):
+    pass
+
+
+def make_lookup():
+    """Per-operation cache: table_id → {record_id: fields}."""
+    cache = {}
+
+    def lookup(table_id):
+        if table_id not in cache:
+            cache[table_id] = {r.pop("_id"): r for r in database.get_records(table_id)}
+        return cache[table_id]
+    return lookup
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _sync_post_after_needs(post_ids, user):
+    """Move posts between Draft/Approved and "Needs you" as their Needs open and close."""
+    lookup = make_lookup()
+    posts = lookup("posts")
+    for pid in {p for p in post_ids if p}:
+        post = posts.get(pid)
+        if not post:
+            continue
+        new_status = bs.post_status_for_needs(post, len(bs.open_needs_for(pid, lookup)))
+        if new_status:
+            database.update_record_multi("posts", pid, {
+                "status": new_status, "updated_at": _now(), "updated_by": user,
+            })
+
+
+def create_record(table_id, fields, user):
+    if not _ensure_table(table_id):
+        raise NotFound("Invalid table")
+    lookup = make_lookup()
+    clean, merged = bs.validate(table_id, CONFIGS[table_id], None, fields, lookup)
+    record = dict(merged)
+    now = _now()
+    record.update(created_at=now, created_by=user, updated_at=now, updated_by=user)
+    record_id = "rec" + uuid.uuid4().hex[:14]
+    database.upsert_record(table_id, record_id, record)
+    if table_id == "needs":
+        _sync_post_after_needs([record.get("post_id")], user)
+    return {"_id": record_id, **record}
+
+
+def update_record(table_id, record_id, fields, user):
+    if not _ensure_table(table_id):
+        raise NotFound("Invalid table")
+    current = database.get_record(table_id, record_id)
+    if current is None:
+        raise NotFound("Record not found")
+    current.pop("_id", None)
+    lookup = make_lookup()
+    clean, merged = bs.validate(table_id, CONFIGS[table_id], current, fields, lookup,
+                                record_id=record_id)
+    clean.update(updated_at=_now(), updated_by=user)
+    database.update_record_multi(table_id, record_id, clean)
+    if table_id == "needs":
+        _sync_post_after_needs([current.get("post_id"), merged.get("post_id")], user)
+    return database.get_record(table_id, record_id)
+
+
+def delete_record(table_id, record_id, user):
+    if not _ensure_table(table_id):
+        raise NotFound("Invalid table")
+    current = database.get_record(table_id, record_id)
+    if current is None:
+        raise NotFound("Record not found")
+    refs = bs.references_to(table_id, record_id, CONFIGS, make_lookup())
+    if refs:
+        raise Conflict("Still used by " + "; ".join(refs[:5]) +
+                       (f" and {len(refs) - 5} more" if len(refs) > 5 else ""))
+    database.delete_record(table_id, record_id)
+    if table_id == "needs":
+        _sync_post_after_needs([current.get("post_id")], user)
+
+
+def _run(fn, *args, ok_status=200):
+    """Call a record operation and turn its exceptions into (json error, status)."""
+    try:
+        return fn(*args), ok_status
+    except RuleError as e:
+        return jsonify({"error": str(e)}), 400
+    except NotFound as e:
+        return jsonify({"error": str(e)}), 404
+    except Conflict as e:
+        return jsonify({"error": str(e)}), 409
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @app.route("/")
 def index():
-    """
-    Serve the main single-page application.
-    Passes the TABLES list to the template so the sidebar can be rendered server-side.
-    This route is exempt from auth — the login screen is part of the page itself.
-    """
-    deletable_ids = {t["id"] for t in TABLES if t["id"] not in CORE_TABLE_IDS}
-    return render_template("index.html", tables=TABLES, dynamic_ids=deletable_ids)
+    """Serve the single-page app. Auth happens client-side via the login screen."""
+    extra_ids = {t["id"] for t in TABLES if t["id"] not in bs.CORE_IDS}
+    return render_template("index.html", tables=TABLES, dynamic_ids=extra_ids)
 
 
 @app.route("/docs")
 def docs():
-    """Serve the API reference documentation page (no auth required)."""
     return render_template("docs.html")
+
+
+@app.route("/api/me")
+def me():
+    """GET /api/me → {"user": "shivani"} for the key in use."""
+    return jsonify({"user": g.user})
 
 
 @app.route("/api/records/<table_id>")
 def records(table_id):
     """
-    GET /api/records/<table_id>
+    GET /api/records/<table_id>[?field=value&...]
 
-    Returns records from the specified table as a JSON array.
-    Each record includes an '_id' field plus all stored fields as top-level keys.
-
-    Optional query param filters (any field name → value):
-      ?status=Draft
-      ?status=Draft&verified=true
-
-    Filter values are matched case-insensitively. Boolean strings "true"/"false"
-    are coerced so scripts don't need to worry about the type.
-
-    Sorting: date-sorted tables by 'Post Date', others by 'Seq'.
-    (Phase 1 switches this to Backstage's snake_case field names.)
-
-    Returns 400 if table_id is not in VALID_IDS.
-    Returns 500 with error details if the database query fails.
+    All records as a flat JSON array, each with '_id'. Query params filter by
+    equality (case-insensitive; "true"/"false" match checkboxes). A link field
+    matches if it contains the id (e.g. ?fact_ids=rec123).
     """
     if not _ensure_table(table_id):
         return jsonify({"error": "Invalid table"}), 400
     try:
-        sort_field = "Post Date" if table_id in DATE_SORTED else "Seq"
-        rows = database.get_records(table_id, sort_field=sort_field)
-
-        # Apply query param filters — any param that isn't a reserved key is treated as a field filter
-        reserved = {"key"}  # 'key' is the auth query param, not a field
-        filters = {k: v for k, v in request.args.items() if k not in reserved}
-        if filters:
-            def _matches(record):
-                for field, wanted in filters.items():
-                    actual = record.get(field)
-                    # Coerce boolean strings so ?verified=true works
-                    if wanted.lower() == "true":
-                        wanted_cmp = True
-                    elif wanted.lower() == "false":
-                        wanted_cmp = False
-                    else:
-                        wanted_cmp = wanted
-                    if isinstance(actual, str):
-                        if actual.lower() != str(wanted_cmp).lower():
-                            return False
-                    else:
-                        if actual != wanted_cmp:
-                            return False
-                return True
-            rows = [r for r in rows if _matches(r)]
-
-        return jsonify(rows)
+        rows = database.get_records(table_id, sort_field=_sort_field(CONFIGS[table_id]))
     except Exception as e:
         return jsonify({"error": str(e), "type": type(e).__name__}), 500
+
+    filters = {k: v for k, v in request.args.items() if k != "key"}
+    if filters:
+        def _matches(record):
+            for field, wanted in filters.items():
+                actual = record.get(field)
+                w = {"true": True, "false": False}.get(wanted.lower(), wanted)
+                if isinstance(actual, list):
+                    if w not in actual:
+                        return False
+                elif isinstance(actual, str):
+                    if actual.lower() != str(w).lower():
+                        return False
+                elif w is False and actual is None:
+                    continue   # unchecked checkboxes are stored as absent
+                elif actual != w:
+                    return False
+            return True
+        rows = [r for r in rows if _matches(r)]
+    return jsonify(rows)
 
 
 @app.route("/api/schema/<table_id>")
@@ -289,278 +292,86 @@ def schema(table_id):
     """
     GET /api/schema/<table_id>
 
-    Returns the field schema for the specified table — which fields are
-    single-select dropdowns and what their valid choices are.
-
-    Used by the frontend to decide which cells to render as editable dropdowns
-    and what options to show in each dropdown.
-
-    Response format:
-    {
-      "status": { "type": "singleSelect", "choices": ["Draft", "Needs you", "Approved", "Posted", "Unused"] }
-    }
-
-    Returns an empty object {} if the table has no configured schema (not an error).
+    Field types the frontend renders specially: singleSelect (with choices),
+    checkbox, link (with target table), json, readonly and system fields. Plain
+    text/number/date/url fields are omitted (they're inline-editable text).
+    __fields__ lists every field definition; __knownFields__ lists every column.
     """
     if not _ensure_table(table_id):
         return jsonify({"error": "Invalid table"}), 400
-    # Include __knownFields__ so the frontend can populate colOrder even on empty tables.
-    # The frontend strips this key out of tableSchema before using it for cell rendering.
-    schema = FIELD_SCHEMA.get(table_id, {})
-    known = list(TABLE_FIELDS.get(table_id, set()))
-    cfg = _ALL_CONFIGS.get(table_id, {})
-    textarea_fields = [f["name"] for f in cfg.get("fields", []) if f["type"] == "longtext"]
-    return jsonify({**schema, "__knownFields__": known, "__textareaFields__": textarea_fields})
-
-
-@app.route("/api/update/<table_id>/<record_id>", methods=["PATCH"])
-def update_record(table_id, record_id):
-    """
-    PATCH /api/update/<table_id>/<record_id>
-
-    Accepts two body formats:
-
-    Single-field (original):
-    { "field": "Status", "value": "Posted" }
-
-    Multi-field (new — cuts round trips for scripts that update several fields at once):
-    { "fields": { "status": "Posted", "post_date": "2026-12-07" } }
-
-    Returns { "ok": true } on success.
-    Returns 400 if table_id is invalid, body is malformed, or a value fails validation.
-    Returns 404 if the record_id does not exist in the specified table.
-    """
-    if not _ensure_table(table_id):
-        return jsonify({"error": "Invalid table"}), 400
-    body = request.get_json()
-    if not body:
-        return jsonify({"error": "Missing request body"}), 400
-
-    # Multi-field format: { "fields": { ... } }
-    if "fields" in body:
-        if not isinstance(body["fields"], dict):
-            return jsonify({"error": "'fields' must be an object"}), 400
-        for field, value in body["fields"].items():
-            valid, err = _validate_field(table_id, field, value)
-            if not valid:
-                return jsonify({"error": err}), 400
-        ok = database.update_record_multi(table_id, record_id, body["fields"])
-        if not ok:
-            return jsonify({"error": "Record not found"}), 404
-        return jsonify({"ok": True})
-
-    # Single-field format: { "field": "...", "value": ... }
-    if "field" not in body or "value" not in body:
-        return jsonify({"error": "Provide either 'fields' (object) or 'field' + 'value'"}), 400
-    valid, err = _validate_field(table_id, body["field"], body["value"])
-    if not valid:
-        return jsonify({"error": err}), 400
-    ok = database.update_record(table_id, record_id, body["field"], body["value"])
-    if not ok:
-        return jsonify({"error": "Record not found"}), 404
-    return jsonify({"ok": True})
+    cfg = CONFIGS[table_id]
+    out = {}
+    for f in cfg.get("fields", []):
+        t = f["type"]
+        if f.get("readonly"):
+            out[f["name"]] = {"type": "readonly"}
+        elif t == "singleSelect":
+            out[f["name"]] = {"type": t, "choices": f.get("choices", [])}
+        elif t == "checkbox":
+            out[f["name"]] = {"type": t}
+        elif t == "link":
+            out[f["name"]] = {"type": t, "to": f["to"], "multiple": bool(f.get("multiple"))}
+        elif t == "json":
+            out[f["name"]] = {"type": t, **({"refs": f["refs"]} if f.get("refs") else {})}
+    for name in bs.SYSTEM_FIELDS:
+        out[name] = {"type": "system"}
+    known = [f["name"] for f in cfg.get("fields", [])] + bs.SYSTEM_FIELDS
+    textareas = [f["name"] for f in cfg.get("fields", []) if f["type"] == "longtext"]
+    return jsonify({**out, "__knownFields__": known, "__textareaFields__": textareas,
+                    "__fields__": cfg.get("fields", [])})
 
 
 @app.route("/api/records/<table_id>", methods=["POST"])
-def create_record(table_id):
-    """
-    POST /api/records/<table_id>
-
-    Creates a new record in the specified table.
-
-    Request body (JSON): any dict of field name → value pairs.
-
-    Returns { "ok": true, "id": "<new_record_id>" } on success.
-    """
-    if not _ensure_table(table_id):
-        return jsonify({"error": "Invalid table"}), 400
-    body = request.get_json()
-    if not isinstance(body, dict):
-        return jsonify({"error": "Body must be a JSON object"}), 400
-    for field, value in body.items():
-        valid, err = _validate_field(table_id, field, value)
-        if not valid:
-            return jsonify({"error": err}), 400
-    import uuid
-    record_id = "rec" + uuid.uuid4().hex[:14]
-    database.upsert_record(table_id, record_id, body)
-    return jsonify({"ok": True, "id": record_id}), 201
+def create_record_route(table_id):
+    """POST /api/records/<table_id> with a flat field object → 201 {"ok", "id", "record"}."""
+    result, status = _run(create_record, table_id, request.get_json(silent=True), g.user,
+                          ok_status=201)
+    if status != 201:
+        return result, status
+    return jsonify({"ok": True, "id": result["_id"], "record": result}), 201
 
 
 @app.route("/api/create/<table_id>", methods=["POST"])
-def create_record_v2(table_id):
-    """
-    POST /api/create/<table_id>
-
-    Create endpoint taking { "fields": {...} } and returning the full record.
-
-    Request body (JSON):
-    {
-      "fields": {
-        "title": "...",
-        "status": "Draft",
-        ...
-      }
-    }
-
-    Response:
-    {
-      "_id": "rec...",
-      "title": "...",
-      "status": "Draft",
-      ...
-    }
-
-    Returns 400 if table_id is invalid or body is malformed.
-    Returns 201 on success with the full record (id + all fields flattened).
-    """
-    if not _ensure_table(table_id):
-        return jsonify({"error": "Invalid table"}), 400
-    body = request.get_json()
+def create_record_wrapped(table_id):
+    """POST /api/create/<table_id> with {"fields": {...}} → 201 full record."""
+    body = request.get_json(silent=True)
     if not isinstance(body, dict) or not isinstance(body.get("fields"), dict):
         return jsonify({"error": "Body must be { \"fields\": { ... } }"}), 400
-    fields = body["fields"]
-    for field, value in fields.items():
-        valid, err = _validate_field(table_id, field, value)
-        if not valid:
-            return jsonify({"error": err}), 400
-    import uuid
-    record_id = "rec" + uuid.uuid4().hex[:14]
-    database.upsert_record(table_id, record_id, fields)
-    return jsonify({"_id": record_id, **fields}), 201
+    result, status = _run(create_record, table_id, body["fields"], g.user, ok_status=201)
+    if status != 201:
+        return result, status
+    return jsonify(result), 201
 
 
-@app.route("/api/tables", methods=["GET", "POST"])
-def tables_endpoint():
+@app.route("/api/update/<table_id>/<record_id>", methods=["PATCH"])
+def update_record_route(table_id, record_id):
     """
-    GET  /api/tables → list all tables (static + dynamic)
-    POST /api/tables → create a new dynamic table
+    PATCH /api/update/<table_id>/<record_id>
+
+    {"field": "status", "value": "Approved"}  or  {"fields": {"status": "Approved", ...}}
+    null clears a field. Returns {"ok": true, "record": {...}} including
+    server-set values (e.g. rgb from hex, updated_by).
     """
-    if request.method == "GET":
-        return jsonify(TABLES)
-    # POST — create a dynamic table
-    return create_table_handler()
-
-
-def create_table_handler():
-    """
-    POST /api/tables
-
-    Create a new dynamic table. Config is persisted to the DB so it survives
-    cold starts on Vercel. The in-memory TABLES/VALID_IDS/etc. are updated
-    immediately so the current process sees the table right away.
-
-    Request body:
-    {
-      "name": "Ideas",
-      "sort": "date",          // "date" or "seq" (default "seq")
-      "fields": [
-        { "name": "Post Date", "type": "date" },
-        { "name": "Caption",   "type": "longtext" },
-        { "name": "Status",    "type": "singleSelect", "choices": ["Draft","Posted"] },
-        { "name": "Approved",  "type": "checkbox" }
-      ]
-    }
-
-    Returns { "ok": true, "id": "tblDyn...", "name": "..." }
-    """
-    body = request.get_json()
+    body = request.get_json(silent=True)
     if not isinstance(body, dict):
-        return jsonify({"error": "Body must be a JSON object"}), 400
-
-    name = (body.get("name") or "").strip()
-    if not name:
-        return jsonify({"error": "name is required"}), 400
-    if any(t["name"].lower() == name.lower() for t in TABLES):
-        return jsonify({"error": f"A table named '{name}' already exists"}), 400
-
-    fields = body.get("fields", [])
-    if not fields:
-        return jsonify({"error": "At least one field is required"}), 400
-
-    VALID_TYPES = {"text", "longtext", "number", "date", "singleSelect", "checkbox", "url"}
-    for f in fields:
-        if not isinstance(f, dict) or f.get("type") not in VALID_TYPES:
-            return jsonify({"error": f"Invalid field definition: {f}"}), 400
-
-    sort = body.get("sort", "seq")
-    import uuid
-    table_id = "tblDyn" + uuid.uuid4().hex[:10]
-    cfg = {"name": name, "fields": fields, "sort": sort}
-    database.save_table_config(table_id, cfg)
-
-    _build_in_memory(table_id, cfg)
-    return jsonify({"ok": True, "id": table_id, "name": name}), 201
-
-
-@app.route("/api/tables/<table_id>", methods=["PATCH", "DELETE"])
-def table_by_id(table_id):
-    """
-    PATCH  /api/tables/<table_id> → update field definitions for a dynamic table
-    DELETE /api/tables/<table_id> → delete a dynamic table and all its records
-    """
-    if request.method == "PATCH":
-        return update_table_handler(table_id)
-    return delete_table_handler(table_id)
-
-
-def update_table_handler(table_id):
-    """
-    PATCH /api/tables/<table_id>
-
-    Replace the field definitions for any table.
-    Body: { "fields": [...], "sort": "date"|"seq" }  (name cannot be changed)
-
-    Updates DB config and in-memory state immediately.
-    """
-    if table_id not in VALID_IDS:
-        return jsonify({"error": "Table not found"}), 400
-    body = request.get_json()
-    if not isinstance(body, dict):
-        return jsonify({"error": "Body must be a JSON object"}), 400
-
-    fields = body.get("fields")
-    if fields is not None:
-        VALID_TYPES = {"text", "longtext", "number", "date", "singleSelect", "checkbox", "url"}
-        for f in fields:
-            if not isinstance(f, dict) or f.get("type") not in VALID_TYPES:
-                return jsonify({"error": f"Invalid field definition: {f}"}), 400
-
-    cfg = _ALL_CONFIGS.get(table_id, {}).copy()
-    if fields is not None:
-        cfg["fields"] = fields
-    if "sort" in body:
-        cfg["sort"] = body["sort"]
-    if "name" in body and isinstance(body["name"], str) and body["name"].strip():
-        cfg["name"] = body["name"].strip()
-
-    database.save_table_config(table_id, cfg)
-    _build_in_memory(table_id, cfg)
-    return jsonify({"ok": True})
-
-
-def delete_table_handler(table_id):
-    """DELETE a table and all its records. Core tables are protected."""
-    if table_id in CORE_TABLE_IDS:
-        return jsonify({"error": "Core tables cannot be deleted"}), 400
-    if table_id not in VALID_IDS:
-        return jsonify({"error": "Table not found"}), 400
-    database.delete_table_config(table_id)
-    TABLES[:] = [t for t in TABLES if t["id"] != table_id]
-    VALID_IDS.discard(table_id)
-    DATE_SORTED.discard(table_id)
-    TABLE_FIELDS.pop(table_id, None)
-    FIELD_SCHEMA.pop(table_id, None)
-    _ALL_CONFIGS.pop(table_id, None)
-    return jsonify({"ok": True})
+        return jsonify({"error": "Missing request body"}), 400
+    if "fields" in body:
+        if not isinstance(body["fields"], dict):
+            return jsonify({"error": "'fields' must be an object"}), 400
+        changes = body["fields"]
+    elif "field" in body and "value" in body:
+        changes = {body["field"]: body["value"]}
+    else:
+        return jsonify({"error": "Provide either 'fields' (object) or 'field' + 'value'"}), 400
+    result, status = _run(update_record, table_id, record_id, changes, g.user)
+    if status != 200:
+        return result, status
+    return jsonify({"ok": True, "record": result})
 
 
 @app.route("/api/records/<table_id>/<record_id>", methods=["GET", "DELETE"])
 def record_by_id(table_id, record_id):
-    """
-    GET    /api/records/<table_id>/<record_id> → fetch one record without pulling full table
-    DELETE /api/records/<table_id>/<record_id> → permanently delete a record
-    """
+    """GET one record, or DELETE it (409 if other records still link to it)."""
     if not _ensure_table(table_id):
         return jsonify({"error": "Invalid table"}), 400
     if request.method == "GET":
@@ -568,91 +379,137 @@ def record_by_id(table_id, record_id):
         if record is None:
             return jsonify({"error": "Record not found"}), 404
         return jsonify(record)
-    # DELETE
-    ok = database.delete_record(table_id, record_id)
-    if not ok:
-        return jsonify({"error": "Record not found"}), 404
+    result, status = _run(delete_record, table_id, record_id, g.user)
+    if status != 200:
+        return result, status
+    return jsonify({"ok": True})
+
+
+# ── Table and field management ────────────────────────────────────────────────
+
+def _check_field_defs(fields):
+    for f in fields:
+        if not isinstance(f, dict) or not f.get("name") or f.get("type") not in bs.FIELD_TYPES:
+            return f"Invalid field definition: {f}"
+        if f["name"] in bs.SYSTEM_FIELDS:
+            return f"'{f['name']}' is reserved"
+        if f["type"] == "link" and f.get("to") not in CONFIGS:
+            return f"Link field '{f['name']}' needs 'to' set to an existing table id"
+    return None
+
+
+@app.route("/api/tables", methods=["GET", "POST"])
+def tables_endpoint():
+    """GET lists tables; POST {"name", "fields", "sort"} creates an extra table."""
+    if request.method == "GET":
+        return jsonify(TABLES)
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Body must be a JSON object"}), 400
+    name = (body.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "name is required"}), 400
+    if any(t["name"].lower() == name.lower() for t in TABLES):
+        return jsonify({"error": f"A table named '{name}' already exists"}), 400
+    fields = body.get("fields", [])
+    if not fields:
+        return jsonify({"error": "At least one field is required"}), 400
+    err = _check_field_defs(fields)
+    if err:
+        return jsonify({"error": err}), 400
+    table_id = "tblDyn" + uuid.uuid4().hex[:10]
+    cfg = {"name": name, "fields": fields, "sort": body.get("sort", "created_at")}
+    database.save_table_config(table_id, cfg)
+    CONFIGS[table_id] = cfg
+    TABLES.append({"name": name, "id": table_id})
+    return jsonify({"ok": True, "id": table_id, "name": name}), 201
+
+
+@app.route("/api/tables/<table_id>", methods=["PATCH", "DELETE"])
+def table_by_id(table_id):
+    """PATCH or DELETE an extra table. Core tables are defined in backstage.py."""
+    if not _ensure_table(table_id):
+        return jsonify({"error": "Table not found"}), 400
+    if table_id in bs.CORE_IDS:
+        return jsonify({"error": "Core tables are defined in backstage.py. "
+                                 "Use POST /api/fields to add a field."}), 400
+    if request.method == "DELETE":
+        database.delete_table_config(table_id)
+        CONFIGS.pop(table_id, None)
+        TABLES[:] = [t for t in TABLES if t["id"] != table_id]
+        return jsonify({"ok": True})
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Body must be a JSON object"}), 400
+    cfg = dict(CONFIGS[table_id])
+    if "fields" in body:
+        err = _check_field_defs(body["fields"])
+        if err:
+            return jsonify({"error": err}), 400
+        cfg["fields"] = body["fields"]
+    if "sort" in body:
+        cfg["sort"] = body["sort"]
+    if isinstance(body.get("name"), str) and body["name"].strip():
+        cfg["name"] = body["name"].strip()
+    database.save_table_config(table_id, cfg)
+    CONFIGS[table_id] = cfg
+    for t in TABLES:
+        if t["id"] == table_id:
+            t["name"] = cfg["name"]
+    return jsonify({"ok": True})
+
+
+@app.route("/api/fields/<table_id>", methods=["POST"])
+def add_field(table_id):
+    """POST {"name", "type", "choices"?, "to"?, "multiple"?} adds a field to any table."""
+    if not _ensure_table(table_id):
+        return jsonify({"error": "Invalid table"}), 400
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Body must be a JSON object"}), 400
+    fname = (body.get("name") or "").strip()
+    new_field = {"name": fname, "type": body.get("type")}
+    if new_field["type"] == "singleSelect":
+        new_field["choices"] = body.get("choices", [])
+    if new_field["type"] == "link":
+        new_field.update(to=body.get("to"), multiple=bool(body.get("multiple")))
+    err = _check_field_defs([new_field])
+    if err:
+        return jsonify({"error": err}), 400
+    cfg = dict(CONFIGS[table_id])
+    if any(f["name"] == fname for f in cfg["fields"]):
+        return jsonify({"error": f"Field '{fname}' already exists"}), 400
+    cfg["fields"] = cfg["fields"] + [new_field]
+    database.save_table_config(table_id, cfg)
+    CONFIGS[table_id] = cfg
     return jsonify({"ok": True})
 
 
 @app.route("/api/fields/<table_id>/<path:field_name>", methods=["DELETE"])
 def delete_field(table_id, field_name):
     """
-    DELETE /api/fields/<table_id>/<field_name>
-
-    Removes a field from every record in the specified table.
-    Use this to clean up garbage columns created by bad writes.
-
-    <field_name> is matched as a URL path segment so names containing slashes
-    are supported (e.g. URL-encode special characters as needed).
-
-    Returns { "ok": true, "modified": <count> } — count is the number of
-    records that actually contained the field (0 if the field was never written).
+    Remove a field's values from every record. On an extra table, or an extra
+    field on a core table, also drops it from the schema. Core fields stay defined.
     """
     if not _ensure_table(table_id):
         return jsonify({"error": "Invalid table"}), 400
     count = database.delete_field(table_id, field_name)
+    core_names = {f["name"] for tid, c in bs.CORE_TABLES if tid == table_id for f in c["fields"]}
+    if field_name not in core_names:
+        cfg = dict(CONFIGS[table_id])
+        cfg["fields"] = [f for f in cfg["fields"] if f["name"] != field_name]
+        database.save_table_config(table_id, cfg)
+        CONFIGS[table_id] = cfg
     return jsonify({"ok": True, "modified": count})
-
-
-@app.route("/api/fields/<table_id>", methods=["POST"])
-def add_field(table_id):
-    """
-    POST /api/fields/<table_id>
-
-    Append a single new field to a dynamic table's schema.
-    Only works on dynamic tables (tblDyn...) — hardcoded tables are fixed.
-
-    Request body:
-    { "name": "Seq", "type": "number" }
-    { "name": "Status", "type": "singleSelect", "choices": ["Draft", "Posted"] }
-
-    Returns { "ok": true } on success.
-    Returns 400 if the table is hardcoded, field def is invalid, or field already exists.
-    """
-    if not _ensure_table(table_id):
-        return jsonify({"error": "Invalid table"}), 400
-    body = request.get_json()
-    if not isinstance(body, dict):
-        return jsonify({"error": "Body must be a JSON object"}), 400
-
-    fname = (body.get("name") or "").strip()
-    ftype = body.get("type")
-    VALID_TYPES = {"text", "longtext", "number", "date", "singleSelect", "checkbox", "url"}
-    if not fname:
-        return jsonify({"error": "name is required"}), 400
-    if ftype not in VALID_TYPES:
-        return jsonify({"error": f"type must be one of {sorted(VALID_TYPES)}"}), 400
-
-    existing_names = TABLE_FIELDS.get(table_id, set())
-    if fname in existing_names:
-        return jsonify({"error": f"Field '{fname}' already exists"}), 400
-
-    new_field = {"name": fname, "type": ftype}
-    if ftype == "singleSelect":
-        new_field["choices"] = body.get("choices", [])
-
-    # Persist to DB and update in-memory state for all tables
-    cfg = _ALL_CONFIGS.get(table_id, {"name": "", "sort": "seq", "fields": []}).copy()
-    cfg["fields"] = cfg.get("fields", []) + [new_field]
-    database.save_table_config(table_id, cfg)
-    _build_in_memory(table_id, cfg)
-
-    return jsonify({"ok": True})
 
 
 @app.route("/api/settings/<key>", methods=["GET", "POST"])
 def settings(key):
-    """
-    GET  /api/settings/<key>  → { "value": "..." } (null if not set)
-    POST /api/settings/<key>  body: { "value": "..." } → { "ok": true }
-
-    Used to persist shared app state (e.g. pinned post ID in the grid preview)
-    server-side so it works across all browsers and devices.
-    """
+    """Shared key/value settings, e.g. the pinned post in Grid preview."""
     if request.method == "GET":
         return jsonify({"value": database.get_setting(key)})
-    body = request.get_json()
+    body = request.get_json(silent=True)
     if not isinstance(body, dict) or "value" not in body:
         return jsonify({"error": "Missing value"}), 400
     database.set_setting(key, body["value"])
@@ -661,32 +518,12 @@ def settings(key):
 
 @app.route("/api/db-status")
 def db_status():
-    """
-    GET /api/db-status
-
-    Returns the current record count per table.
-    'ready' is true if there is at least one record in the database.
-
-    Response:
-    {
-      "counts": { "Posts": 5, "Colors": 15, ... },
-      "total": 20,
-      "ready": true
-    }
-
-    Also used by the auth flow: the frontend tests a new key against this endpoint
-    because it's lightweight (no large data fetch) and still requires auth.
-    """
-    counts = {}
-    for t in TABLES:
-        counts[t["name"]] = database.record_count(t["id"])
+    """Record count per table. Also used by the login screen to test a key."""
+    counts = {t["name"]: database.record_count(t["id"]) for t in TABLES}
     total = sum(counts.values())
-    return jsonify({"counts": counts, "total": total, "ready": total > 0})
+    return jsonify({"counts": counts, "total": total, "ready": total > 0, "user": g.user})
 
 
 if __name__ == "__main__":
-    # PORT is set automatically by Vercel/Render. Defaults to 5000 for local dev.
-    # host="0.0.0.0" makes the server accessible on the local network (needed for Render).
-    # debug=False in production — set to True locally if you want auto-reload on file changes.
     port = int(os.environ.get("PORT", 5000))
     app.run(debug=False, host="0.0.0.0", port=port)

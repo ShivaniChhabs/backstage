@@ -125,19 +125,62 @@
   </table>
 
   <p>Missing or invalid key → <code>401 {"error": "Unauthorized"}</code></p>
+  <p>Each person has their own key. <code>API_KEYS</code> holds <code>key:name</code> pairs (e.g. <code>abc:shivani,def:cofounder</code>); the name is saved as <code>created_by</code> / <code>updated_by</code> on every write. <code>GET /api/me</code> returns <code>{"user": "shivani"}</code>.</p>
   <p><code>API_KEYS</code> env var not set on server → <code>500 {"error": "Server misconfiguration: API_KEYS not set"}</code></p>
 
   <!-- ── Table IDs ──────────────────────────────────────────────────────── -->
-  <h2 id="tables-ref">Table IDs</h2>
+  <h2 id="tables-ref">Tables</h2>
+  <p>Field definitions live in <code>backstage.py</code>. Every record also gets <code>created_at</code>, <code>created_by</code>, <code>updated_at</code>, <code>updated_by</code>, set by the server.</p>
 
   <table>
-    <thead><tr><th>Table Name</th><th>table_id</th><th>Sort</th></tr></thead>
+    <thead><tr><th>table_id</th><th>Fields</th><th>Sort</th></tr></thead>
     <tbody>
-      <tr><td colspan="3"><em>Backstage's tables (posts, needs, colors, formulas, facts, tips, assets, series) are defined in Phase 1.</em></td></tr>
+      <tr><td><code>posts</code></td><td>title, series, post_date, status (Draft · Needs you · Approved · Posted · Unused), slides, caption, pinterest_title, x_text, formula_id → formulas, fact_ids → facts, tip_ids → tips, asset_ids → assets, app_slide, notes</td><td>post_date</td></tr>
+      <tr><td><code>needs</code></td><td>type (Handwriting · Photo approval · Joke approval · Fact check · Other), ask, post_id → posts, due_date, status (Open · Done), upload</td><td>due_date</td></tr>
+      <tr><td><code>colors</code></td><td>name, hex, rgb (calculated from hex), source (Measured · Wada · Pantone close match · Brand · Own photo), verified, notes</td><td>name</td></tr>
+      <tr><td><code>formulas</code></td><td>name, colors, skip_line, influence, source</td><td>name</td></tr>
+      <tr><td><code>facts</code></td><td>text, sources, rule_check, legend, verified</td><td>created</td></tr>
+      <tr><td><code>tips</code></td><td>text, type (Color principle · Fabric fact · Stylist convention), reason, source, verified</td><td>created</td></tr>
+      <tr><td><code>assets</code></td><td>kind (Nature photo · Fabric photo · Archive image · Handwriting · Croquis), url, source, license, approved, colors → colors</td><td>created</td></tr>
+      <tr><td><code>series</code></td><td>name, weekday (Mon–Fri, Annual), template_set, description</td><td>created</td></tr>
     </tbody>
   </table>
 
-  <p>Extra tables are created via <code>POST /api/tables</code> and get auto-generated IDs like <code>tblDyn&lt;10hex&gt;</code>. Use <code>GET /api/tables</code> to discover their current IDs.</p>
+  <h3>Field shapes</h3>
+  <pre>// Link fields hold record ids: one id, or a list for *_ids and assets.colors
+"formula_id": "rec1a2b3c4d5e6f7a",
+"fact_ids":   ["rec…", "rec…"]
+
+// posts.slides — ordered
+[{"template": "formula-cover", "content": {...}, "image_url": "https://res.cloudinary.com/…"}]
+
+// formulas.colors — ratios must add up to 100
+[{"color_id": "rec…", "ratio": 60, "role": "skirt or trousers", "fabric": "Suede, wool or cotton twill"}]
+
+// facts.sources — each needs a label or a url
+[{"label": "Royal Museums Greenwich", "url": "https://…"}]
+
+// facts.rule_check — the 8 fun-fact rules
+{"checkable": true, "specific": true, "surprising": true, "wearable": true,
+ "legend_labeled": true, "first_ever_sourced": true, "no_gossip": true, "one_sentence": true}</pre>
+
+  <h3>Rules the server enforces</h3>
+  <table>
+    <thead><tr><th>Rule</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Posts may only link verified facts and tips, and formulas whose colors are all verified (checked when the link changes)</td><td>400</td></tr>
+      <tr><td>A post can't become Approved or Posted while it has open Needs</td><td>400</td></tr>
+      <tr><td>Opening a Needs row on a Draft or Approved post sets it to "Needs you"; closing or deleting the last open one sets it back to Draft</td><td>automatic</td></tr>
+      <tr><td>Formula ratios add up to 100; each color listed once</td><td>400</td></tr>
+      <tr><td>Hex is <code>#RRGGBB</code> (normalised to upper case); a color can't be verified without one; rgb is calculated</td><td>400 / automatic</td></tr>
+      <tr><td>Stylist convention tips need a source</td><td>400</td></tr>
+      <tr><td>Needs rows need an ask</td><td>400</td></tr>
+      <tr><td>Deleting a record that other records link to</td><td>409, lists what uses it</td></tr>
+      <tr><td>New posts default to Draft; new Needs to Open</td><td>automatic</td></tr>
+    </tbody>
+  </table>
+
+  <p>Extra tables can be created via <code>POST /api/tables</code> and get IDs like <code>tblDyn&lt;10hex&gt;</code>. Core tables can't be renamed or deleted, but <code>POST /api/fields/:table_id</code> adds a field to any table.</p>
 
   <!-- ── Endpoints ──────────────────────────────────────────────────────── -->
   <h2 id="endpoints">Endpoints</h2>
@@ -163,7 +206,7 @@
 
   <!-- ── GET /api/tables ── -->
   <div class="ep"><span class="method GET">GET</span><span class="path">/api/tables</span></div>
-  <p class="desc">Lists all tables (hardcoded + any dynamically created ones).</p>
+  <p class="desc">Lists all tables (the 8 core tables, then any extra ones).</p>
 
   <div class="label">Response</div>
   <pre>[
@@ -252,7 +295,7 @@
   <div class="label">Response</div>
   <pre>{ "ok": true }</pre>
 
-  <p>Returns <code>400</code> if <code>table_id</code> is a hardcoded table.</p>
+  <p>Returns <code>400</code> if <code>table_id</code> is a core table.</p>
 
   <div class="label">curl</div>
   <pre>curl -X DELETE $BASE/api/tables/tblDynAbc123 \
@@ -345,7 +388,7 @@ curl "$BASE/api/records/posts?status=Draft" \
 }</pre>
 
   <div class="label">Response (201)</div>
-  <pre>{ "ok": true, "id": "recXyZ9876543210" }</pre>
+  <pre>{ "ok": true, "id": "recXyZ9876543210", "record": { "_id": "recXyZ9876543210", ... } }</pre>
 
   <div class="label">curl</div>
   <pre>curl -X POST $BASE/api/records/posts \
@@ -402,7 +445,7 @@ curl "$BASE/api/records/posts?status=Draft" \
 }</pre>
 
   <div class="label">Response</div>
-  <pre>{ "ok": true }</pre>
+  <pre>{ "ok": true, "record": { "_id": "...", ...all fields, including server-set ones } }</pre>
 
   <p>Returns <code>400</code> if a field name is unknown for the table, or a value fails validation (e.g. invalid singleSelect option).</p>
   <p>Returns <code>404</code> if <code>record_id</code> doesn't exist in the table.</p>
@@ -451,7 +494,7 @@ curl "$BASE/api/records/posts?status=Draft" \
 
   <!-- ── POST field (add field to dynamic table) ── -->
   <div class="ep"><span class="method POST">POST</span><span class="path">/api/fields/:table_id</span></div>
-  <p class="desc">Appends a single new field to an existing table's schema. Works on both dynamic tables and hardcoded tables (hardcoded tables update in-memory for the session — changes persist until the next deploy). Use this instead of deleting and recreating a table when you forget a field.</p>
+  <p class="desc">Appends a single new field to an existing table's schema. Works on core and extra tables; the new field is stored in the database and survives deploys. Use this instead of deleting and recreating a table when you forget a field.</p>
 
   <div class="label">Request body</div>
   <pre>// Plain text / number / date / url
@@ -555,8 +598,8 @@ curl "$BASE/api/records/posts?status=Draft" \
   </div>
 
   <div class="gotcha">
-    <strong>Hardcoded tables cannot be deleted via the API</strong>
-    <p>Core tables (defined in <code>app.py</code>) are protected. <code>DELETE /api/tables/:table_id</code> only works on dynamic tables (IDs starting with <code>tblDyn</code>). Attempting to delete a hardcoded table returns <code>400</code>.</p>
+    <strong>Core tables cannot be renamed or deleted via the API</strong>
+    <p>Core tables (defined in <code>backstage.py</code>) are protected. <code>DELETE /api/tables/:table_id</code> only works on dynamic tables (IDs starting with <code>tblDyn</code>). Attempting to change or delete a core table returns <code>400</code>.</p>
   </div>
 
   <div class="gotcha">

@@ -11,7 +11,7 @@ Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Copy Airtable Dupe, strip Meridian, local git repo | ✅ Done 2026-12-05 |
-| 1 | Data model (8 tables), per-user keys + `updated_by`, server-side rules, seed script | 🔜 Next |
+| 1 | Data model (8 tables), per-user keys + `updated_by`, server-side rules, seed script | ✅ Done 2026-12-05 |
 | 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | 🔜 |
 | 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | 🔜 |
 | 4 | Content Bible drafts in `content-bible/` | 🔜 (independent of 1–3) |
@@ -32,7 +32,20 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **SSL verification on** for Neon via `certifi` (Airtable Dupe used `CERT_NONE`). Confirm against the real Neon project in Phase 6.
 
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
+- **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
 - **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 1 log (2026-12-05)
+
+- `backstage.py`: 8 core tables (code is source of truth; extra fields added via API are kept), new field types `link` and `json`, read-only `rgb`, system fields `created_at/by`, `updated_at/by`.
+- Rules: posts only link verified facts/tips and formulas with all-verified colors; no Approved/Posted with open Needs; Needs open/close moves post to "Needs you"/Draft; ratios sum to 100; hex format + rgb derived; Stylist convention needs source; Needs need an ask; deletes blocked (409) while linked.
+- Auth: `API_KEYS` as `key:name`; `GET /api/me`. Local `.env` has generated keys for shivani and cofounder (gitignored).
+- `seed.py`: 15 verified colors + Chocolate (unverified, no hex), 5 formulas (roles/fabrics only for Olive, from the mockup), 6 facts (Napoleon story split out as legend; Wada split into two one-sentence facts), 7 series, 7 Needs (chocolate hex + source links for each fact). No tips or assets seeded.
+- To confirm with Shivani: seed colors are marked verified because they come from approved mockups; their `source` is blank. Facts are verified per the brief but have no links yet (Needs rows). `rule_check` left empty.
+- Table view: link fields show names (colors with swatches), formula colors show ratio + role/fabric, sources show links or "no link", server error messages shown in alerts, "Signed in as" in the sidebar. Links/JSON are not editable in the table view yet (Phase 2 Post detail).
+- `tests/test_backstage.py`: 14 tests (auth, attribution, types, every rule, Needs flow, deletes, seed).
 
 ---
 

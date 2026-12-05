@@ -45,7 +45,9 @@ Backstage/
 └── PROJECT_NOTES.md    # Phases, decisions, gotchas
 ```
 
-Coming in later phases: `seed.py`, `slides/` (templates + renderer), `content-bible/`, `.claude/commands/draft-week.md`.
+Also: `backstage.py` (tables + content rules), `seed.py` (brief's seed data, safe to re-run), `tests/`.
+
+Coming in later phases: `slides/` (templates + renderer), `content-bible/`, `.claude/commands/draft-week.md`.
 
 ## Running locally
 
@@ -56,6 +58,8 @@ pip3 install -r requirements.txt
 python3 app.py
 ```
 
+Then `python3 seed.py` to load the seed data. Run tests with `python3 -m unittest discover tests`.
+
 Open http://127.0.0.1:5000 and log in with one of your `API_KEYS`. Or double-click `start.sh` (Mac) / `start.bat` (Windows).
 
 > If port 5000 is busy (macOS AirPlay Receiver uses it): `PORT=5050 python3 app.py`.
@@ -64,7 +68,7 @@ Open http://127.0.0.1:5000 and log in with one of your `API_KEYS`. Or double-cli
 
 | Variable | Where | Notes |
 |---|---|---|
-| `API_KEYS` | `.env` locally, Vercel in production | Comma-separated. The app refuses requests (500) if unset. Phase 1 switches to one key per person so edits record `updated_by`. |
+| `API_KEYS` | `.env` locally, Vercel in production | `key:name` pairs, comma-separated. The name is saved as `updated_by`. The app refuses requests (500) if unset. |
 | `DATABASE_URL` | Vercel only | Neon connection string. Unset locally → SQLite. |
 
 Generate a key: `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`

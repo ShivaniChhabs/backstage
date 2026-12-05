@@ -76,7 +76,9 @@ else:
     # Local development: SQLite
     # The database file is created automatically in the project root directory.
     # It is gitignored so each developer has their own local copy.
-    DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backstage.db")
+    # BACKSTAGE_DB_PATH lets tests use a throwaway file.
+    DB_PATH = os.getenv("BACKSTAGE_DB_PATH") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "backstage.db")
     engine = create_engine(f"sqlite:///{DB_PATH}")
     PG = False
 

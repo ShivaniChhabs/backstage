@@ -315,6 +315,18 @@
     .status-ready     { background: #dbeafe; color: #1d4ed8; }
     .status-default   { background: #f0ebe1; color: #8a6e3e; }
     .seq-num { font-size: 11px; font-weight: 700; color: #aeaeb2; }
+    .link-chip {
+      display: inline-block; padding: 1px 7px; margin: 1px 3px 1px 0; border-radius: 4px;
+      background: #f0efea; color: #3a3a3a; font-size: 11px; line-height: 1.5;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .link-chip.missing { background: #fde2dc; color: #9a3412; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+              border: 1px solid rgba(0,0,0,0.15); vertical-align: -1px; margin-right: 4px; }
+    .meta-cell { font-size: 11px; color: #8e8e93; white-space: nowrap; }
+    .json-cell { font-size: 11px; color: #6b6b6b; font-family: ui-monospace, Menlo, monospace;
+                 white-space: pre-wrap; word-break: break-word; }
+    .sidebar-user { padding: 14px 20px; font-size: 11px; color: #8e8e93; border-top: 1px solid #2c2c2e; }
     .date-cell { font-size: 12px; color: #6b6b6b; white-space: nowrap; }
     /* Single image — fills column width, clipped to row height */
     .img-responsive {
@@ -783,6 +795,7 @@
       <span style="font-size:14px">📄</span> API Docs
     </div>
   </nav>
+  <div class="sidebar-user" id="sidebar-user"></div>
 </aside>
 
 <!-- Main -->
@@ -1094,9 +1107,8 @@
   let openExpandPopover = null;     // currently open cell expand popover element
 
   // Columns shown first, in this order, when a table has them.
-  const PRIORITY = ['post_date','series','title','status','name','text','type','ask',
-                    'due_date','hex','rgb','source','verified','slides','caption',
-                    'pinterest_title','x_text','app_slide','notes','updated_by'];
+  // Empty: columns follow the field order defined in backstage.py.
+  const PRIORITY = [];
 
   // ── Persistence ──
   const lsKey = k => k + '_' + currentTableId;
@@ -1125,7 +1137,10 @@
   }
 
   // Per-table default filter + sort, keyed by table name. Filled in Phase 1.
-  const TABLE_DEFAULTS = {};
+  const TABLE_DEFAULTS = {
+    'Posts': { sortCol: 'post_date', sortDir: 'asc', filter: null },
+    'Needs': { sortCol: 'due_date',  sortDir: 'asc', filter: { col: 'status', op: 'equals', val: 'Open' } },
+  };
 
   function applyTableDefaults(tableId) {
     const name     = (TABLES.find(t => t.id === tableId) || {}).name || '';
@@ -1153,6 +1168,35 @@
     closeSidebar();
   }
 
+  // ── Linked records (for showing names instead of ids) ──
+  // LINKED[tableId] = { recordId: record }
+  const LINKED = {};
+  async function loadLinkedTables(schema) {
+    const targets = new Set();
+    Object.values(schema).forEach(f => {
+      if (f && f.type === 'link') targets.add(f.to);
+      if (f && f.type === 'json' && f.refs) targets.add(f.refs);
+    });
+    await Promise.all([...targets].map(async t => {
+      const rows = await authFetch(`/api/records/${t}`).then(r => r.json());
+      LINKED[t] = Object.fromEntries(rows.map(r => [r._id, r]));
+    }));
+  }
+  function recordLabel(r) {
+    return r ? (r.name || r.title || r.text || r.ask || r._id) : '';
+  }
+  function linkChip(table, id) {
+    const r = (LINKED[table] || {})[id];
+    if (!r) return `<span class="link-chip missing" title="${escHtml(id)}">missing</span>`;
+    const sw = (table === 'colors' && r.hex) ? `<span class="swatch" style="background:${escHtml(r.hex)}"></span>` : '';
+    const label = recordLabel(r);
+    return `<span class="link-chip" title="${escHtml(label)}">${sw}${escHtml(label.length > 40 ? label.slice(0, 39) + '…' : label)}</span>`;
+  }
+  async function errorText(res) {
+    const body = await res.json().catch(() => ({}));
+    return body.error || `Error ${res.status}`;
+  }
+
   // ── Load Table ──
   async function loadTable(tableId) {
     document.getElementById('loading').style.display = 'flex';
@@ -1175,6 +1219,8 @@
     delete tableSchema['__knownFields__'];
     const serverTextareaFields = tableSchema['__textareaFields__'] || [];
     delete tableSchema['__textareaFields__'];
+    delete tableSchema['__fields__'];
+    await loadLinkedTables(tableSchema);
     // Merge server-declared longtext fields with the static TEXTAREA_FIELDS set
     currentTextareaFields = serverTextareaFields.length
       ? new Set([...TEXTAREA_FIELDS, ...serverTextareaFields])
@@ -1581,6 +1627,45 @@
                    onclick="openCellDropdown(event, this)">${inner}<span class="chevron">▾</span></div>`;
     }
 
+    const ftype = tableSchema[col]?.type;
+    if (ftype === 'system') {
+      if (isEmpty) return '<span style="color:#ccc">—</span>';
+      if (/_at$/.test(col)) {
+        const d = new Date(val);
+        return `<span class="meta-cell" title="${escHtml(val)}">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})} ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span>`;
+      }
+      return `<span class="meta-cell">${escHtml(val)}</span>`;
+    }
+    if (ftype === 'link') {
+      if (isEmpty || (Array.isArray(val) && !val.length)) return '<span style="color:#ccc">—</span>';
+      const ids = Array.isArray(val) ? val : [val];
+      return ids.map(id => linkChip(tableSchema[col].to, id)).join('');
+    }
+    if (ftype === 'json' && col !== 'slides') {
+      if (isEmpty || (Array.isArray(val) && !val.length)) return '<span style="color:#ccc">—</span>';
+      const refs = tableSchema[col].refs;
+      if (refs && Array.isArray(val)) {   // e.g. formula colors: [{color_id, ratio, role, fabric}]
+        return val.map(p => {
+          const extra = [p.role, p.fabric].filter(Boolean).join(' · ');
+          return `<div style="white-space:nowrap"><b style="font-size:11px;display:inline-block;min-width:22px">${escHtml(p.ratio)}</b>${linkChip(refs, p.color_id)}</div>`
+               + (extra ? `<div class="meta-cell" style="white-space:normal;margin:0 0 4px 22px">${escHtml(extra)}</div>` : '');
+        }).join('');
+      }
+      if (col === 'sources' && Array.isArray(val)) {
+        return val.map(src => src.url
+          ? `<div class="cell-url"><a href="${escHtml(src.url)}" target="_blank" rel="noopener">${escHtml(src.label || src.url)}</a></div>`
+          : `<div style="font-size:12px">${escHtml(src.label)} <span class="link-chip missing">no link</span></div>`).join('');
+      }
+      if (col === 'rule_check' && typeof val === 'object') {
+        const passed = Object.values(val).filter(v => v === true).length;
+        return `<span class="meta-cell" title="${escHtml(JSON.stringify(val, null, 1))}">${passed}/8 rules pass</span>`;
+      }
+      return `<div class="json-cell">${escHtml(JSON.stringify(val, null, 1))}</div>`;
+    }
+    if (col === 'hex' && typeof val === 'string' && /^#[0-9A-F]{6}$/i.test(val)) {
+      return `<span class="swatch" style="background:${escHtml(val)}"></span><span class="cell-text">${escHtml(val)}</span>`;
+    }
+
     if (isEmpty) return '<span style="color:#ccc">—</span>';
     if (col === 'Seq') return `<span class="seq-num">#${val}</span>`;
     if ((col === 'Post Date' || /(^|_)date$/.test(col)) && /^\d{4}-\d{2}-\d{2}$/.test(String(val))) {
@@ -1805,13 +1890,14 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ field: col, value: value })
       });
-      if (!res.ok) throw new Error('Update failed');
+      if (!res.ok) throw new Error(await errorText(res));
 
-      // Update local data so the cell re-renders instantly without a full reload
+      // Update local data (including server-set fields) so the cell re-renders without a reload
       const row = rawRows.find(r => r['_id'] === recordId);
-      if (row) {
-        if (value === null) delete row[col];
-        else row[col] = value;
+      const saved = (await res.json()).record;
+      if (row && saved) {
+        Object.keys(row).forEach(k => delete row[k]);
+        Object.assign(row, saved);
       }
       cellEl.dataset.current = value || '';
 
@@ -1828,7 +1914,7 @@
     } catch (err) {
       console.error(err);
       cellEl.classList.remove('cell-saving');
-      alert('Could not save. Check your connection and try again.');
+      alert('Could not save: ' + err.message);
     }
   }
 
@@ -1847,10 +1933,12 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ field: col, value: newVal })
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error(await errorText(res));
       const row = rawRows.find(r => r['_id'] === recordId);
-      if (row) row[col] = newVal;
-    } catch {
+      const saved = (await res.json()).record;
+      if (row && saved) Object.assign(row, saved);
+    } catch (err) {
+      alert('Could not save: ' + err.message);
       // Revert on failure
       span.textContent = currentVal ? '✓' : '–';
       span.classList.toggle('yes', currentVal);
@@ -1924,18 +2012,19 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ field: col, value })
       });
-      if (!res.ok) throw new Error('Update failed');
+      if (!res.ok) throw new Error(await errorText(res));
 
+      // Take the server's copy: it may normalise values (hex → #UPPER, rgb derived)
       const row = rawRows.find(r => r['_id'] === recordId);
-      if (row) {
-        if (value === null) delete row[col];
-        else row[col] = value;
+      const saved = (await res.json()).record;
+      if (row && saved) {
+        Object.keys(row).forEach(k => delete row[k]);
+        Object.assign(row, saved);
       }
-      const td = editor._td;
-      if (td) td.innerHTML = renderCell(col, value ?? '', row || {});
+      applyView();
     } catch (err) {
       console.error(err);
-      alert('Could not save — please try again.');
+      alert('Could not save: ' + err.message);
     }
   }
 
@@ -2118,13 +2207,19 @@
   // Columns that are NOT inline-editable (handled separately or internal fields)
   const NO_INLINE_EDIT = new Set(['_id','slides','updated_by']);
 
+  // Links and JSON are edited in the Post detail view (Phase 2) or through the API.
+  function isFormField(f) {
+    return f !== '_id' && !SKIP_FIELDS.has(f)
+      && !['link', 'json', 'system', 'readonly'].includes(tableSchema[f]?.type);
+  }
+
   function openAddRecordModal() {
     const tableName = document.getElementById('topbar-title').textContent;
     document.getElementById('add-record-title').textContent = `Add Record — ${tableName}`;
 
     const fieldsDiv = document.getElementById('add-record-fields');
     let html = '';
-    const fields = colOrder.filter(f => f !== '_id' && !SKIP_FIELDS.has(f));
+    const fields = colOrder.filter(isFormField);
 
     // Checkboxes are grouped into their own row at the end
     const checkboxFields = fields.filter(f => tableSchema[f] && tableSchema[f].type === 'checkbox');
@@ -2178,7 +2273,7 @@
   }
 
   async function saveNewRecord() {
-    const fields = colOrder.filter(f => f !== '_id' && !SKIP_FIELDS.has(f));
+    const fields = colOrder.filter(isFormField);
     const body = {};
     fields.forEach(f => {
       const el = document.getElementById(`arf-${f}`);
@@ -2202,7 +2297,7 @@
       closeAddRecordModal();
       loadTable(currentTableId); // refresh
     } else {
-      alert('Error saving record. Please try again.');
+      alert('Could not save: ' + await errorText(res));
     }
   }
 
@@ -2366,11 +2461,20 @@
     localStorage.setItem('apiKey', key);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('key-error').style.display = 'none';
+    showUser();
     switchSection('calendar', document.querySelector('.nav-item.active'));
+  }
+
+  async function showUser() {
+    try {
+      const me = await authFetch('/api/me').then(r => r.json());
+      document.getElementById('sidebar-user').textContent = `Signed in as ${me.user}`;
+    } catch {}
   }
 
   function initAuth() {
     if (!_apiKey) { showLogin(); return; }
+    showUser();
     // Validate saved key
     fetch('/api/db-status', { headers: { 'X-API-Key': _apiKey } }).then(r => {
       if (r.status === 401) showLogin();
