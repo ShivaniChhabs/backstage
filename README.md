@@ -1,0 +1,114 @@
+# Backstage
+
+The content tool for **Dress Rehearsal** (Instagram @dressrehearsal.app). It holds the content libraries (colors, formulas, facts, tips, assets), plans posts on a weekly series calendar, renders carousel slides in the brand style, and queues anything that needs a founder's input. A Claude Code command (`/draft-week`) drafts posts into it. Posting is manual.
+
+Forked from Meridian's Airtable Dupe (Flask + one-file HTML frontend + JSON records). See `PROJECT_NOTES.md` for the build phases and decisions.
+
+---
+
+## Architecture
+
+```
+Browser (desktop or phone)
+    │  HTTPS, X-API-Key header
+    ▼
+Flask app (Vercel serverless in production, python3 app.py locally)
+    │  SQLAlchemy
+    ▼
+SQLite (backstage.db, local)  or  Neon Postgres via pg8000 (production)
+
+Slide rendering runs on a Mac, not on Vercel:
+/draft-week → HTML templates → Playwright → PNG → Cloudinary → image URL saved on the Post
+```
+
+- **Flask** backend, no build step.
+- **Single HTML file** frontend (`templates/index.html`): no npm, no React.
+- **pg8000**, not psycopg2: pure Python, works on Vercel serverless.
+- **NullPool**: no connection pool across serverless invocations.
+- Playwright's browser is too large for a Vercel function, so rendering is local only.
+
+## Project structure
+
+```
+Backstage/
+├── app.py              # Flask routes, auth, table config, validation
+├── db.py               # All SQL (SQLite locally, Postgres in production)
+├── templates/
+│   ├── index.html      # Entire frontend (HTML + CSS + JS)
+│   └── docs.html       # API reference, served at /docs
+├── requirements.txt
+├── vercel.json         # Routes everything to app.py
+├── Procfile            # For non-Vercel hosts
+├── start.sh / start.bat
+├── .env.example        # Copy to .env
+├── README.md
+└── PROJECT_NOTES.md    # Phases, decisions, gotchas
+```
+
+Coming in later phases: `seed.py`, `slides/` (templates + renderer), `content-bible/`, `.claude/commands/draft-week.md`.
+
+## Running locally
+
+```bash
+cd "~/Desktop/Closet App/Backstage"
+cp .env.example .env        # then set API_KEYS
+pip3 install -r requirements.txt
+python3 app.py
+```
+
+Open http://127.0.0.1:5000 and log in with one of your `API_KEYS`. Or double-click `start.sh` (Mac) / `start.bat` (Windows).
+
+> If port 5000 is busy (macOS AirPlay Receiver uses it): `PORT=5050 python3 app.py`.
+
+## Environment variables
+
+| Variable | Where | Notes |
+|---|---|---|
+| `API_KEYS` | `.env` locally, Vercel in production | Comma-separated. The app refuses requests (500) if unset. Phase 1 switches to one key per person so edits record `updated_by`. |
+| `DATABASE_URL` | Vercel only | Neon connection string. Unset locally → SQLite. |
+
+Generate a key: `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`
+
+## API
+
+Full reference at `/docs`. Every route except `/` and `/docs` needs `X-API-Key: <key>` (or `?key=`).
+
+| Route | Method | What it does |
+|---|---|---|
+| `/api/tables` | GET, POST | List tables, create a table |
+| `/api/tables/<table_id>` | PATCH, DELETE | Edit or delete a non-core table |
+| `/api/schema/<table_id>` | GET | Dropdown/checkbox schema |
+| `/api/records/<table_id>` | GET, POST | List (with `?field=value` filters), create |
+| `/api/records/<table_id>/<id>` | GET, DELETE | One record |
+| `/api/create/<table_id>` | POST | Create with `{"fields": {...}}`, returns the record |
+| `/api/update/<table_id>/<id>` | PATCH | `{"field","value"}` or `{"fields": {...}}` |
+| `/api/fields/<table_id>` | POST | Add a field |
+| `/api/fields/<table_id>/<name>` | DELETE | Remove a field from every record |
+| `/api/settings/<key>` | GET, POST | Shared key/value settings (e.g. pinned post) |
+| `/api/db-status` | GET | Record counts; also used to test a key |
+
+## Database
+
+One `records` table; each row's fields are a JSON string:
+
+```sql
+CREATE TABLE records (
+    id         TEXT PRIMARY KEY,
+    table_id   TEXT NOT NULL,
+    fields     TEXT NOT NULL,
+    updated_at TEXT
+);
+```
+
+Table definitions live in the same table under `table_id = 'tblConfig'`, settings under `'tblSettings'`. Adding a field needs no migration.
+
+## Gotchas (carried over from Airtable Dupe)
+
+- **pg8000 + Neon SSL**: strip `?sslmode=require` from `DATABASE_URL` and pass an `ssl_context` instead (done in `db.py`). Backstage verifies the certificate using `certifi`; Airtable Dupe had verification turned off.
+- **NullPool** on Postgres: required for serverless.
+- **JSON in TEXT, not JSONB**: pg8000 returns JSONB oddly; `_parse_fields` handles both.
+- **Column resize** needs `table-layout: fixed` *and* an explicit pixel width on the table: `applyTableWidth()` runs on every resize tick.
+- **Column reorder uses plain mouse events**; the HTML5 drag API fights the resize handles.
+- **Never put `display:none` and `display:flex` in the same inline style**: the second one wins.
+- **Vercel Hobby plan** only deploys commits from the account owner, unless the repo is public. Decide repo visibility before Phase 6.
+- **Cold starts** re-run `init_db()` and reload table configs from the DB; both are safe to repeat.

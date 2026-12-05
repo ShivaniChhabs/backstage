@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Backstage · Dress Rehearsal</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f7f6f3; color: #1a1a1a; min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Thin custom scrollbars — overrides Windows' wide native ones */
+    * { scrollbar-width: thin; scrollbar-color: #d0d0ce transparent; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d0d0ce; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #aeaeb2; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 220px;
+      background: #1c1c1e; display: flex; flex-direction: column; z-index: 100;
+    }
+    .sidebar-brand { padding: 24px 20px 20px; border-bottom: 1px solid #2c2c2e; }
+    .sidebar-brand h1 {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: #fff;
+    }
+    .sidebar-brand p { font-size: 11px; color: #8e8e93; margin-top: 3px; }
+    .sidebar-nav { padding: 12px 0; flex: 1; }
+    .nav-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #48484a; padding: 14px 20px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 20px; cursor: pointer; font-size: 13px; color: #aeaeb2;
+      border-left: 3px solid transparent; transition: all 0.15s;
+    }
+    .nav-item:hover { background: #2c2c2e; color: #fff; }
+    .nav-item.active { background: #2c2c2e; color: #fff; border-left-color: #e8d5b0; }
+    .nav-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .nav-item .nav-more { margin-left:auto; opacity:0; font-size:14px; padding:0 4px; line-height:1; border-radius:4px; color:#aeaeb2; flex-shrink:0; }
+    .nav-item:hover .nav-more { opacity:1; }
+    .nav-item .nav-more:hover { background:#3a3a3c; color:#fff; }
+    .nav-more-menu { position:fixed; background:#2c2c2e; border:1px solid #3a3a3c; border-radius:8px; padding:4px; z-index:9999; min-width:140px; box-shadow:0 4px 16px rgba(0,0,0,0.4); }
+    .nav-more-item { padding:7px 12px; border-radius:5px; font-size:13px; cursor:pointer; color:#ff453a; }
+    .nav-more-item:hover { background:#3a3a3c; }
+
+    /* ── Main ── */
+    .main { margin-left: 220px; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Topbar ── */
+    .topbar {
+      background: #fff; border-bottom: 1px solid #e8e8e6;
+      padding: 0 28px; height: 52px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 60;
+    }
+    .topbar-title { font-size: 15px; font-weight: 600; }
+    .badge-count {
+      background: #f0ebe1; color: #8a6e3e;
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+    }
+
+    /* ── View Tabs ── */
+    .view-tabs {
+      display: flex; gap: 0; padding: 0 28px;
+      background: #fff; border-bottom: 1px solid #e8e8e6;
+    }
+    .view-tab {
+      padding: 10px 16px; font-size: 13px; font-weight: 500;
+      color: #6b6b6b; cursor: pointer; border-bottom: 2px solid transparent;
+      display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .view-tab:hover { color: #1a1a1a; }
+    .view-tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 600; }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex; align-items: center; gap: 4px;
+      padding: 8px 28px; background: #fff;
+      border-bottom: 1px solid #e8e8e6;
+      position: relative;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 4px; flex: 1; }
+    .toolbar-right { display: flex; align-items: center; gap: 4px; }
+    .tb-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 5px; border: none;
+      background: transparent; cursor: pointer;
+      font-size: 13px; color: #4a4a4a; transition: background 0.12s;
+    }
+    .tb-btn:hover { background: #f0f0ee; }
+    .tb-btn.active { background: #e8f0fe; color: #1a6fff; }
+    .tb-btn svg { flex-shrink: 0; }
+    .tb-divider { width: 1px; height: 20px; background: #e8e8e6; margin: 0 4px; }
+
+    /* Search (in toolbar) */
+    .search-wrap {
+      position: relative; display: flex; align-items: center;
+    }
+    .search-wrap svg {
+      position: absolute; left: 8px; color: #aeaeb2; pointer-events: none;
+    }
+    .search-input {
+      padding: 5px 8px 5px 28px; border: 1px solid #e8e8e6; border-radius: 5px;
+      font-size: 13px; background: #fafaf8; color: #1a1a1a; outline: none;
+      width: 0; opacity: 0; transition: width 0.2s, opacity 0.2s;
+    }
+    .search-wrap.open .search-input { width: 200px; opacity: 1; }
+
+    /* ── Dropdown Panels ── */
+    .panel {
+      position: absolute; top: calc(100% + 4px); background: #fff;
+      border: 1px solid #e8e8e6; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      padding: 14px; min-width: 260px; z-index: 200;
+      display: none;
+    }
+    .panel.open { display: block; }
+    .panel-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #8e8e93; margin-bottom: 10px;
+    }
+    .panel select, .panel input[type=text] {
+      width: 100%; padding: 6px 8px; border: 1px solid #e8e8e6;
+      border-radius: 5px; font-size: 13px; margin-bottom: 8px; outline: none;
+      background: #fafaf8;
+    }
+    .panel select:focus, .panel input[type=text]:focus { border-color: #aeaeb2; background: #fff; }
+    .panel-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .panel-row select { margin-bottom: 0; flex: 1; }
+    .panel-row input { margin-bottom: 0; flex: 1.5; }
+    .btn-apply {
+      padding: 5px 14px; background: #1a1a1a; color: #fff;
+      border: none; border-radius: 5px; font-size: 13px; cursor: pointer;
+      font-weight: 500; margin-top: 4px;
+    }
+    .btn-apply:hover { background: #333; }
+    .btn-clear-panel {
+      padding: 5px 10px; background: transparent; color: #6b6b6b;
+      border: 1px solid #e8e8e6; border-radius: 5px;
+      font-size: 13px; cursor: pointer; margin-top: 4px; margin-left: 6px;
+    }
+    .btn-clear-panel:hover { background: #f0f0ee; }
+    .active-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #e8f0fe; color: #1a6fff; border-radius: 4px;
+      padding: 2px 7px; font-size: 11px; font-weight: 600; margin-left: 4px;
+    }
+    .active-tag button {
+      background: none; border: none; cursor: pointer;
+      color: #1a6fff; font-size: 12px; padding: 0; line-height: 1;
+    }
+
+    /* ── Content ── */
+    .content { padding: 20px 28px; flex: 1; overflow: hidden; }
+
+    /* ── Loading ── */
+    .loading {
+      display: flex; align-items: center; justify-content: center;
+      padding: 80px 0; color: #8e8e93; font-size: 14px; gap: 10px;
+    }
+    .spinner {
+      width: 18px; height: 18px; border: 2px solid #e8e8e6;
+      border-top-color: #1a1a1a; border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: #fff; border-radius: 10px;
+      border: 1px solid #e8e8e6;
+      overflow: auto; max-height: calc(100vh - 200px);
+    }
+    table { border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    thead {
+      background: #fafaf8; border-bottom: 1px solid #e8e8e6;
+      position: sticky; top: 0; z-index: 10;
+    }
+    th {
+      padding: 10px 12px; text-align: left;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #6b6b6b;
+      user-select: none; vertical-align: top;
+      position: relative; overflow: hidden;
+      border-right: 1px solid #e8e8e6;
+    }
+    th:last-child { border-right: none; }
+    th:hover { background: #f0f0ee; }
+    th .th-inner {
+      display: flex; align-items: center; gap: 4px; cursor: pointer;
+    }
+    th .sort-arrow { font-size: 9px; color: #aeaeb2; }
+    th.sort-asc  .sort-arrow::after { content: '▲'; color: #1a1a1a; }
+    th.sort-desc .sort-arrow::after { content: '▼'; color: #1a1a1a; }
+    th.dragging { opacity: 0.35; }
+    th.drag-over::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 2px; background: #1a6fff;
+    }
+
+    /* Resize handle */
+    .resize-handle {
+      position: absolute; right: 0; top: 0; bottom: 0; width: 5px;
+      cursor: col-resize; z-index: 5;
+    }
+    .resize-handle:hover, .resize-handle.resizing { background: #1a6fff; opacity: 0.5; }
+
+    td {
+      padding: 0; vertical-align: top;
+      border-bottom: 1px solid #e8e8e6;
+      border-right: 1px solid #f0f0ee;
+      height: 120px; overflow: hidden;
+    }
+    td:last-child { border-right: none; }
+    /* Inner wrapper enforces fixed row height — div respects height+overflow, td does not */
+    .cell-wrap {
+      height: 120px; overflow: hidden;
+      padding: 9px 12px; box-sizing: border-box;
+      word-break: break-word; position: relative;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover .cell-wrap { background: #fafaf8; }
+    .delete-cell { width: 32px; padding: 0; text-align: center; }
+    .delete-row-btn {
+      display: none; background: none; border: none; cursor: pointer;
+      color: #c0392b; font-size: 15px; padding: 4px 6px; border-radius: 4px; line-height: 1;
+    }
+    tr:hover .delete-row-btn { display: inline-block; }
+    .delete-row-btn:hover { background: #fdecea; }
+    .promote-row-btn {
+      display: none; background: none; border: none; cursor: pointer;
+      color: #1a6fff; font-size: 13px; padding: 4px 5px; border-radius: 4px; line-height: 1;
+      font-weight: 700;
+    }
+    tr:hover .promote-row-btn { display: inline-block; }
+    .promote-row-btn:hover { background: #e8f0fe; }
+
+    /* ── Cell types ── */
+    .cell-text {
+      color: #1a1a1a; line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cell-multiline {
+      line-height: 1.45; color: #3a3a3a;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+      overflow: hidden; white-space: normal;
+    }
+
+    /* ── Cell expand button (appears on td hover) ── */
+    td { position: relative; }
+    .cell-expand-btn {
+      position: absolute; top: 4px; right: 4px;
+      opacity: 0; transition: opacity 0.12s;
+      background: #fff; border: 1px solid #e0e0de; border-radius: 3px;
+      width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 11px; color: #6b6b6b; z-index: 10; padding: 0;
+    }
+    td:hover .cell-expand-btn, .cell-wrap:hover .cell-expand-btn { opacity: 1; }
+    .cell-expand-btn:hover { background: #f0f0ee; color: #1a1a1a; border-color: #aeaeb2; }
+
+    /* ── Cell expand popover ── */
+    .cell-expand-popover {
+      position: fixed; background: #fff;
+      border: 1px solid #e0e0de; border-radius: 6px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.13);
+      min-width: 280px; max-width: 420px; max-height: 400px;
+      overflow: hidden; z-index: 800;
+      display: flex; flex-direction: column;
+    }
+    .cell-expand-header {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 12px; border-bottom: 1px solid #f0f0ee;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #8e8e93; flex-shrink: 0;
+    }
+    .cell-expand-header button {
+      margin-left: auto; background: none; border: none; cursor: pointer;
+      color: #aeaeb2; font-size: 18px; line-height: 1; padding: 0;
+    }
+    .cell-expand-header button:hover { color: #1a1a1a; }
+    .cell-expand-body {
+      padding: 12px 14px; overflow-y: auto;
+      font-size: 13px; line-height: 1.6; color: #1a1a1a;
+      white-space: pre-wrap; flex: 1;
+    }
+    .cell-check {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 4px; font-size: 11px;
+    }
+    .cell-check.yes { background: #d4edda; color: #2d6a4f; }
+    .cell-check.no  { background: #f0f0ee; color: #bbb; }
+    .cell-url a { color: #0066cc; text-decoration: none; font-size: 12px; }
+    .cell-url a:hover { text-decoration: underline; }
+    .cell-video { width: 100%; max-height: 200px; border-radius: 4px; display: block; background: #000; }
+    .status-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 10px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .status-posted    { background: #d1f5e0; color: #1a6b3c; }
+    .status-needs     { background: #fde2dc; color: #9a3412; }
+    .status-draft     { background: #f3f4f6; color: #6b7280; }
+    .status-approved  { background: #ede9fe; color: #5b21b6; }
+    .status-unused    { background: #fef3c7; color: #92400e; }
+    .status-ready     { background: #dbeafe; color: #1d4ed8; }
+    .status-default   { background: #f0ebe1; color: #8a6e3e; }
+    .seq-num { font-size: 11px; font-weight: 700; color: #aeaeb2; }
+    .date-cell { font-size: 12px; color: #6b6b6b; white-space: nowrap; }
+    /* Single image — fills column width, clipped to row height */
+    .img-responsive {
+      width: 100%; max-height: 100px;
+      object-fit: cover; object-position: top;
+      border-radius: 5px; cursor: zoom-in; display: block;
+      border: 1px solid #e8e8e6; transition: opacity 0.15s;
+    }
+    .img-responsive:hover { opacity: 0.88; }
+
+    /* Carousel (Slides) */
+    .carousel-wrap {
+      display: flex; gap: 5px; overflow-x: auto;
+      scroll-snap-type: x mandatory; padding-bottom: 6px;
+      scrollbar-width: thin; scrollbar-color: #ddd transparent;
+    }
+    .carousel-wrap::-webkit-scrollbar { height: 4px; }
+    .carousel-wrap::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+    .carousel-slide {
+      flex: 0 0 80px; height: 100px;
+      object-fit: cover; object-position: top;
+      border-radius: 5px; cursor: zoom-in;
+      border: 1px solid #e8e8e6;
+      scroll-snap-align: start; transition: opacity 0.15s;
+    }
+    .carousel-slide:hover { opacity: 0.88; }
+    .carousel-count {
+      font-size: 10px; color: #8e8e93; margin-top: 4px; text-align: right;
+    }
+
+    /* ── Editable cell dropdown ── */
+    .select-cell {
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; border-radius: 5px; padding: 2px 4px;
+      transition: background 0.12s; min-width: 60px;
+    }
+    .select-cell:hover { background: #f0f0ee; }
+    .select-cell .chevron {
+      font-size: 9px; color: #aeaeb2; flex-shrink: 0; margin-left: auto;
+    }
+    .cell-dropdown {
+      position: fixed; background: #fff;
+      border: 1px solid #e8e8e6; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      z-index: 500; min-width: 160px; overflow: hidden;
+      padding: 4px 0;
+    }
+    .cell-dropdown-item {
+      padding: 7px 12px; font-size: 13px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      transition: background 0.1s;
+    }
+    .cell-dropdown-item:hover { background: #f7f6f3; }
+    .cell-dropdown-item.selected { font-weight: 600; }
+    .cell-dropdown-item .item-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .cell-dropdown-clear {
+      padding: 6px 12px; font-size: 12px; color: #8e8e93;
+      cursor: pointer; border-top: 1px solid #f0f0ee; margin-top: 4px;
+    }
+    .cell-dropdown-clear:hover { background: #f7f6f3; color: #1a1a1a; }
+    /* Save spinner on cell */
+    .cell-saving { opacity: 0.5; pointer-events: none; }
+    /* Inline cell editor */
+    .inline-editor {
+      position: fixed; z-index: 300;
+      background: #fff; border: 2px solid #1a6fff; border-radius: 4px;
+      padding: 5px 7px; font-size: 13px; font-family: inherit; color: #1a1a1a;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      resize: none; outline: none; line-height: 1.4; min-width: 120px;
+    }
+    td:not(:has(.select-cell)):not(:has(.cell-check)):not(:has(img)):not(:has(.carousel-wrap)):not(:has(.cell-url)) {
+      cursor: text;
+    }
+    td:not(:has(.select-cell)):not(:has(.cell-check)):not(:has(img)):not(:has(.carousel-wrap)):not(:has(.cell-url)):hover {
+      background: #f5f5f3;
+    }
+
+    /* ── Image Modal ── */
+    #modal.modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      z-index: 999; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    #modal.modal-backdrop.open { opacity: 1; pointer-events: all; display: flex; }
+    #modal .modal-box {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      background: none; padding: 0; width: auto; border-radius: 0; box-shadow: none;
+    }
+    .modal-img {
+      max-width: min(480px, 90vw); max-height: 82vh;
+      border-radius: 10px; object-fit: contain;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .modal-caption { color: #aeaeb2; font-size: 12px; margin-top: 10px; }
+    .modal-close {
+      position: absolute; top: -34px; right: 0;
+      color: #fff; font-size: 20px; cursor: pointer;
+      background: none; border: none; padding: 4px 8px;
+    }
+    .modal-nav {
+      background: rgba(255,255,255,0.12); border: none; border-radius: 50%;
+      color: #fff; font-size: 32px; width: 48px; height: 48px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; flex-shrink: 0; z-index: 2; align-self: center;
+    }
+    .modal-nav:hover { background: rgba(255,255,255,0.25); }
+    .modal-nav.hidden { visibility: hidden; pointer-events: none; }
+    #modal-prev { margin-right: 16px; }
+    #modal-next { margin-left: 16px; }
+    .modal-counter { color: #aeaeb2; font-size: 12px; margin-top: 8px; letter-spacing: 0.05em; }
+    /* Video modal */
+    .modal-video {
+      max-width: min(380px, 88vw); max-height: 82vh;
+      border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      display: none; background: #000;
+    }
+    .modal-video.active { display: block; }
+    /* Video cell thumbnail */
+    .cell-video-thumb {
+      position: relative; display: inline-block; cursor: pointer;
+      width: 100%; border-radius: 4px; overflow: hidden;
+    }
+    .cell-video-thumb img {
+      width: 100%; max-height: 100px; object-fit: cover;
+      display: block; border-radius: 4px;
+    }
+    .cell-video-thumb .play-btn {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.28); transition: background 0.15s;
+    }
+    .cell-video-thumb:hover .play-btn { background: rgba(0,0,0,0.45); }
+    .cell-video-thumb .play-btn svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5)); }
+
+    /* ── Calendar ── */
+    .calendar-outer { overflow: auto; min-width: 560px; }
+    .cal-header {
+      text-align: center; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: #8e8e93; padding: 4px 0 8px;
+    }
+    /* Calendar grid — portrait boxes matching Instagram 4:5 ratio */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .cal-day {
+      background: #fff; border-radius: 8px;
+      border: 1px solid #e8e8e6;
+      aspect-ratio: 4 / 5;        /* Instagram portrait ratio — image fits with no crop */
+      overflow: hidden;
+      padding: 6px 6px 5px;
+      display: flex; flex-direction: column;
+      box-sizing: border-box;
+    }
+    .cal-day.empty { background: transparent; border-color: transparent; }
+    .cal-day.today { border-color: #1a1a1a; border-width: 2px; }
+    .cal-day-num {
+      font-size: 11px; font-weight: 600; color: #3a3a3a;
+      margin-bottom: 3px; flex-shrink: 0; line-height: 1;
+    }
+    .cal-day.today .cal-day-num {
+      background: #1a1a1a; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 50%; font-size: 10px;
+    }
+    /* Main post label (image posts) */
+    .cal-post-label {
+      padding: 1px 5px; border-radius: 3px;
+      font-size: 9px; font-weight: 600; line-height: 1.4;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      flex-shrink: 0; margin-bottom: 3px;
+    }
+    .cal-post-label.other      { background: #f3f4f6; color: #374151; }
+    /* Image fills remaining box space — 4:5 box + 4:5 image = no cropping */
+    .cal-thumb {
+      width: 100%; flex: 1; min-height: 0;
+      object-fit: cover; object-position: top;
+      border-radius: 4px; display: block;
+      cursor: zoom-in; border: 1px solid #e8e8e6;
+    }
+    .month-nav { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+    .month-nav h2 { font-size: 16px; font-weight: 600; }
+    .month-btn {
+      background: #fff; border: 1px solid #e8e8e6;
+      border-radius: 6px; padding: 4px 12px; font-size: 14px; cursor: pointer;
+    }
+    .month-btn:hover { background: #fafaf8; }
+    .empty-state { text-align: center; padding: 60px 0; color: #8e8e93; font-size: 14px; }
+
+    /* ── Modals ── */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.35); z-index: 500;
+      align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 12px;
+      padding: 28px 28px 24px; width: 480px; max-width: 95vw;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+    }
+    .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 18px; }
+    .modal-field { margin-bottom: 14px; }
+    .modal-field label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: #6b6b6b; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .modal-field input, .modal-field select, .modal-field textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid #e8e8e6; border-radius: 6px;
+      font-size: 13px; background: #fafaf8; color: #1a1a1a; outline: none;
+      font-family: inherit;
+    }
+    .modal-field textarea { resize: vertical; min-height: 70px; }
+    .modal-field input:focus, .modal-field select:focus, .modal-field textarea:focus {
+      border-color: #aeaeb2; background: #fff;
+    }
+    .modal-row { display: flex; gap: 12px; }
+    .modal-row .modal-field { flex: 1; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .btn-primary {
+      padding: 8px 20px; background: #1a1a1a; color: #fff;
+      border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:hover { background: #333; }
+    .btn-secondary {
+      padding: 8px 16px; background: transparent; color: #6b6b6b;
+      border: 1px solid #e8e8e6; border-radius: 6px; font-size: 13px; cursor: pointer;
+    }
+    .btn-secondary:hover { background: #f0f0ee; }
+
+    /* Global resize cursor override while resizing */
+    body.col-resizing { cursor: col-resize !important; user-select: none; }
+    body.col-resizing * { cursor: col-resize !important; }
+
+    /* ── Instagram Feed View ── */
+    .phone-frame {
+      background: #fff; border-radius: 12px;
+      border: 1px solid #e8e8e6;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    .phone-header {
+      padding: 16px 14px 12px;
+      border-bottom: 1px solid #f0f0ee;
+    }
+    .phone-handle {
+      width: 40px; height: 4px; background: #e8e8e6;
+      border-radius: 2px; margin: 0 auto 14px;
+    }
+    .phone-profile {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .phone-avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(135deg, #c9a86c, #1c1c1e);
+      color: #fff; font-size: 20px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .phone-username { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+    .phone-postcount { font-size: 12px; color: #8e8e93; margin-top: 1px; }
+    .feed-loading {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; padding: 40px; color: #8e8e93; font-size: 13px;
+    }
+    .feed-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+    .feed-cell {
+      aspect-ratio: 1/1; position: relative;
+      cursor: pointer; overflow: hidden; background: #f0f0ee;
+    }
+    .feed-cell img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: top;
+      display: block; transition: opacity 0.15s;
+    }
+    .feed-cell:hover img { opacity: 0.88; }
+    /* Status badge (anything not Posted) */
+    .feed-badge {
+      position: absolute; top: 6px; left: 6px;
+      background: rgba(0,0,0,0.65); color: #fff;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.05em;
+      padding: 2px 6px; border-radius: 4px;
+      text-transform: uppercase; backdrop-filter: blur(4px);
+    }
+    .feed-badge.needs     { background: rgba(154,52,18,0.85); }
+    .feed-badge.approved  { background: rgba(91,33,182,0.8); }
+    .feed-badge.draft     { background: rgba(107,114,128,0.8); }
+    /* Carousel indicator (multiple images) */
+    .feed-carousel-icon {
+      position: absolute; top: 6px; right: 6px;
+      color: #fff; font-size: 14px;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+    }
+
+    /* Pinned post indicator */
+    .feed-pin-icon {
+      position: absolute; bottom: 6px; left: 6px;
+      font-size: 14px;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+    }
+    /* Pin toggle button in feed modal */
+    .feed-pin-btn {
+      margin-top: 12px; padding: 7px 14px;
+      background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px;
+      font-size: 13px; cursor: pointer; display: inline-block;
+    }
+    .feed-pin-btn:hover { background: #ececec; }
+
+    /* Feed detail modal */
+    .feed-modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 998; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .feed-modal-backdrop.open { opacity: 1; pointer-events: all; }
+    .feed-modal-box {
+      background: #fff; border-radius: 12px;
+      width: min(560px, 94vw); max-height: 90vh;
+      overflow-y: auto; position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .feed-modal-close {
+      position: absolute; top: 12px; right: 14px;
+      background: none; border: none; font-size: 18px;
+      cursor: pointer; color: #6b6b6b; z-index: 2;
+    }
+    .feed-modal-close:hover { color: #1a1a1a; }
+    .feed-modal-inner { display: flex; flex-direction: column; }
+    .feed-modal-img {
+      width: 100%; max-height: 420px;
+      object-fit: cover; object-position: top;
+      border-radius: 12px 12px 0 0; display: block;
+    }
+    /* Carousel in detail modal */
+    .feed-modal-carousel {
+      display: flex; gap: 3px; overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+    }
+    .feed-modal-carousel img {
+      flex: 0 0 100%; height: 380px;
+      object-fit: cover; object-position: top;
+      scroll-snap-align: start;
+      border-radius: 12px 12px 0 0;
+    }
+    .feed-modal-meta {
+      padding: 16px 18px 20px;
+    }
+    .feed-modal-title {
+      font-size: 15px; font-weight: 700; margin-bottom: 6px;
+    }
+    .feed-modal-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .feed-modal-date { font-size: 12px; color: #8e8e93; }
+    .feed-modal-caption {
+      font-size: 13px; line-height: 1.6; color: #3a3a3a;
+      white-space: pre-wrap; border-top: 1px solid #f0f0ee;
+      padding-top: 12px; margin-top: 4px;
+    }
+    .feed-type-tag {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 4px;
+    }
+    .feed-type-tag.other      { background: #f3f4f6; color: #374151; }
+
+    /* ── Mobile ── */
+    #menu-toggle {
+      display: none; align-items: center; justify-content: center;
+      background: none; border: none; cursor: pointer;
+      padding: 6px 8px; border-radius: 5px; color: #1a1a1a; flex-shrink: 0;
+    }
+    #menu-toggle:hover { background: #f0f0ee; }
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5); z-index: 99;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-220px); transition: transform 0.25s ease; }
+      .sidebar.open { transform: translateX(0); box-shadow: 4px 0 24px rgba(0,0,0,0.4); }
+      .sidebar-overlay { display: block; }
+      .sidebar-overlay.open { opacity: 1; pointer-events: all; }
+      .main { margin-left: 0; }
+      #menu-toggle { display: flex; }
+      .topbar { padding: 0 14px; gap: 10px; }
+      .content { padding: 12px 14px; }
+      .view-tabs { padding: 0 8px; overflow-x: auto; }
+      .toolbar { padding: 8px 14px; flex-wrap: wrap; }
+      .calendar-outer { min-width: 0; }
+      .table-wrap { max-height: calc(100vh - 155px); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen" style="display:none;position:fixed;inset:0;z-index:99999;
+  background:#1c1c1e;align-items:center;justify-content:center;flex-direction:column;gap:16px">
+  <div style="color:#fff;font-size:22px;font-weight:700;letter-spacing:-0.5px">Backstage</div>
+  <div style="color:#888;font-size:13px;margin-bottom:8px">Enter your access key to continue</div>
+  <input id="key-input" type="password" placeholder="Access key"
+    style="width:280px;padding:10px 14px;border-radius:8px;border:1px solid #333;
+    background:#2c2c2e;color:#fff;font-size:14px;outline:none"
+    onkeydown="if(event.key==='Enter') submitKey()">
+  <button onclick="submitKey()"
+    style="width:280px;padding:10px;border-radius:8px;border:none;
+    background:#fff;color:#1c1c1e;font-weight:700;font-size:14px;cursor:pointer">
+    Continue
+  </button>
+  <div id="key-error" style="color:#ff453a;font-size:12px;display:none">Invalid key — try again</div>
+</div>
+
+<!-- Image Modal -->
+<div class="modal-backdrop" id="modal" onclick="closeModal(event)">
+  <button class="modal-nav hidden" id="modal-prev" onclick="event.stopPropagation();lightboxNav(-1)">&#8249;</button>
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <img class="modal-img" id="modal-img" src="" alt="">
+    <video class="modal-video" id="modal-video" controls autoplay playsinline></video>
+    <div class="modal-caption" id="modal-caption"></div>
+    <div class="modal-counter" id="modal-counter"></div>
+  </div>
+  <button class="modal-nav hidden" id="modal-next" onclick="event.stopPropagation();lightboxNav(1)">&#8250;</button>
+</div>
+
+<div id="sidebar-overlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand" onclick="switchSection('calendar', null)" style="cursor:pointer">
+    <h1>Backstage</h1>
+    <p>Dress Rehearsal</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Tables</div>
+    {% set dot_colors = ['#c9a86c','#5b9bd5','#5db87a','#9b6dcd','#e07b54','#94a3b8'] %}
+    {% for t in tables %}
+    <div class="nav-item"
+         onclick="selectTable('{{ t.id }}', '{{ t.name }}', this)">
+      <span class="dot" style="background:{{ dot_colors[loop.index0 % dot_colors|length] }}"></span>
+      {{ t.name }}
+      <span class="nav-more" onclick="event.stopPropagation();openNavMenu(event,'{{ t.id }}','{{ t.name }}')">···</span>
+    </div>
+    {% endfor %}
+    <div class="nav-item" onclick="openCreateTableModal()"
+         style="color:#5b9bd5;margin-top:4px">
+      <span style="font-size:15px;line-height:1">＋</span> New Table
+    </div>
+    <div class="nav-label" style="margin-top:12px">Views</div>
+    <div class="nav-item active" onclick="switchSection('calendar', this)">
+      <span style="font-size:14px">📅</span> Calendar
+    </div>
+    <div class="nav-item" onclick="switchSection('feed', this)">
+      <span style="font-size:14px">📱</span> Grid preview
+    </div>
+    <div class="nav-item" onclick="window.open('/docs', '_blank')">
+      <span style="font-size:14px">📄</span> API Docs
+    </div>
+  </nav>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <button id="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+    <div class="topbar-title" id="topbar-title">Backstage</div>
+    <span class="badge-count" id="record-count">—</span>
+  </div>
+
+  <!-- Table Section -->
+  <div id="section-table">
+    <!-- View Tabs -->
+    <div class="view-tabs">
+      <div class="view-tab active">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+        </svg>
+        Grid view
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar" id="toolbar">
+      <div class="toolbar-left">
+        <!-- Search -->
+        <div class="search-wrap" id="search-wrap">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input class="search-input" id="search-input" type="text"
+                 placeholder="Search…" oninput="applyView()">
+        </div>
+        <button class="tb-btn" id="btn-search" onclick="toggleSearch()" title="Search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          Search
+        </button>
+
+        <div class="tb-divider"></div>
+
+        <!-- Filter button -->
+        <div style="position:relative">
+          <button class="tb-btn" id="btn-filter" onclick="togglePanel('filter-panel', 'btn-filter')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/>
+              <line x1="11" y1="18" x2="13" y2="18"/>
+            </svg>
+            Filter
+          </button>
+          <!-- Filter panel -->
+          <div class="panel" id="filter-panel">
+            <div class="panel-title">Filter</div>
+            <div class="panel-row">
+              <select id="filter-col">
+                <option value="">— Pick a field —</option>
+              </select>
+              <select id="filter-op">
+                <option value="contains">contains</option>
+                <option value="equals">equals</option>
+                <option value="not_equals">does not equal</option>
+                <option value="not_empty">is not empty</option>
+                <option value="empty">is empty</option>
+              </select>
+            </div>
+            <div class="panel-row">
+              <input type="text" id="filter-val" placeholder="Value…">
+            </div>
+            <button class="btn-apply" onclick="applyFilter()">Apply</button>
+            <button class="btn-clear-panel" onclick="clearFilter()">Clear</button>
+          </div>
+        </div>
+
+        <!-- Sort button -->
+        <div style="position:relative">
+          <button class="tb-btn" id="btn-sort" onclick="togglePanel('sort-panel', 'btn-sort')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <polyline points="8 12 3 6 8 0"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+            Sort
+          </button>
+          <!-- Sort panel -->
+          <div class="panel" id="sort-panel">
+            <div class="panel-title">Sort</div>
+            <div class="panel-row">
+              <select id="sort-col-sel">
+                <option value="">— Pick a field —</option>
+              </select>
+              <select id="sort-dir-sel">
+                <option value="asc">A → Z</option>
+                <option value="desc">Z → A</option>
+              </select>
+            </div>
+            <button class="btn-apply" onclick="applySort()">Apply</button>
+            <button class="btn-clear-panel" onclick="clearSort()">Clear</button>
+          </div>
+        </div>
+
+        <!-- Active filter/sort tags -->
+        <div id="active-tags"></div>
+      </div>
+      <button class="tb-btn" onclick="openAddRecordModal()" style="font-weight:600; color:#1a6fff; flex-shrink:0">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Add Record
+      </button>
+      <button class="tb-btn" id="add-field-btn" onclick="openAddFieldModal()" style="font-weight:600; color:#8e5cf6; flex-shrink:0; display:none">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        Add Field
+      </button>
+    </div>
+
+    <div class="content">
+      <div class="loading" id="loading"><div class="spinner"></div> Loading records…</div>
+      <div class="table-wrap" id="table-wrap" style="display:none">
+        <table id="main-table">
+          <colgroup id="colgroup"></colgroup>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendar Section -->
+  <div id="section-calendar" style="display:none">
+    <div class="content">
+      <div class="month-nav">
+        <button class="month-btn" onclick="changeMonth(-1)">&#8249;</button>
+        <h2 id="month-label"></h2>
+        <button class="month-btn" onclick="changeMonth(1)">&#8250;</button>
+      </div>
+      <div class="calendar-outer">
+        <div id="cal-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Record Modal -->
+  <div id="add-record-modal" class="modal-backdrop">
+    <div class="modal-box" style="width:560px; max-height:85vh; overflow-y:auto">
+      <div class="modal-title" id="add-record-title">Add Record</div>
+      <div id="add-record-fields"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeAddRecordModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveNewRecord()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instagram Feed Section -->
+  <div id="section-feed" style="display:none">
+    <div class="content" style="max-width:640px; margin:0 auto; padding-top:24px">
+      <!-- Phone frame -->
+      <div class="phone-frame">
+        <div class="phone-header">
+          <div class="phone-handle"></div>
+          <div class="phone-profile">
+            <div class="phone-avatar">DR</div>
+            <div>
+              <div class="phone-username">dressrehearsal.app</div>
+              <div class="phone-postcount" id="feed-post-count">— posts</div>
+            </div>
+          </div>
+        </div>
+        <div class="feed-loading" id="feed-loading">
+          <div class="spinner"></div> Loading feed…
+        </div>
+        <div class="feed-grid" id="feed-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Promote Record Modal -->
+  <div class="modal-backdrop" id="promote-modal" onclick="closePromoteModal()">
+    <div class="modal-box" style="width:420px" onclick="event.stopPropagation()">
+      <div class="modal-title">Promote Idea to Table</div>
+      <div class="modal-field">
+        <label>Destination Table</label>
+        <select id="promote-dest" style="width:100%;padding:8px 10px;border:1px solid #e8e8e6;border-radius:6px;font-size:13px;background:#fafaf8">
+          <option value="">— select a table —</option>
+        </select>
+      </div>
+      <div id="promote-preview" style="font-size:12px;color:#6b6b6b;margin-top:10px;padding:10px;background:#f7f6f3;border-radius:6px;display:none"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closePromoteModal()">Cancel</button>
+        <button class="btn-primary" onclick="confirmPromote()">Promote & Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Table Modal -->
+  <div class="modal-backdrop" id="create-table-modal" onclick="closeCreateTableModal()">
+    <div class="modal-box" style="width:580px;max-height:88vh;overflow-y:auto" onclick="event.stopPropagation()">
+      <div class="modal-title">Create New Table</div>
+      <div class="modal-field">
+        <label>Table Name</label>
+        <input type="text" id="ct-name" placeholder="e.g. Ideas">
+      </div>
+      <div class="modal-field">
+        <label>Default Sort</label>
+        <select id="ct-sort" style="width:100%;padding:8px 10px;border:1px solid #e8e8e6;border-radius:6px;font-size:13px;background:#fafaf8">
+          <option value="seq">Manual order (Seq field)</option>
+          <option value="date">By Post Date (chronological)</option>
+        </select>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8e8e93;margin:16px 0 8px">Fields</div>
+      <div id="ct-fields-list"></div>
+      <button class="tb-btn" onclick="ctAddField()" style="margin-top:6px;color:#1a6fff;font-weight:600">
+        + Add Field
+      </button>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeCreateTableModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveNewTable()">Create Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Field Modal -->
+  <div class="modal-backdrop" id="add-field-modal" onclick="closeAddFieldModal()">
+    <div class="modal-box" style="width:420px" onclick="event.stopPropagation()">
+      <div class="modal-title">Add Column to Table</div>
+      <div class="modal-field">
+        <label>Field Name</label>
+        <input type="text" id="af-name" placeholder="e.g. pinterest_board">
+      </div>
+      <div class="modal-field">
+        <label>Field Type</label>
+        <select id="af-type" style="width:100%;padding:8px 10px;border:1px solid #e8e8e6;border-radius:6px;font-size:13px;background:#fafaf8" onchange="afTypeChange()">
+          <option value="text">Short Text</option>
+          <option value="longtext">Long Text</option>
+          <option value="number">Number</option>
+          <option value="date">Date</option>
+          <option value="checkbox">Checkbox</option>
+          <option value="url">URL</option>
+          <option value="singleSelect">Single Select</option>
+        </select>
+      </div>
+      <div class="modal-field" id="af-choices-wrap" style="display:none">
+        <label>Choices (comma-separated)</label>
+        <input type="text" id="af-choices" placeholder="e.g. Draft, Published, Archived">
+      </div>
+      <div id="af-error" style="color:#e34040;font-size:12px;margin-top:4px;display:none"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeAddFieldModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveNewField()">Add Field</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feed detail modal -->
+  <div class="feed-modal-backdrop" id="feed-modal" onclick="closeFeedModal(event)">
+    <div class="feed-modal-box" onclick="event.stopPropagation()">
+      <button class="feed-modal-close" onclick="closeFeedModal()">✕</button>
+      <div class="feed-modal-inner" id="feed-modal-inner"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const TABLES      = {{ tables | tojson }};
+  function tableId(name) { return (TABLES.find(t => t.name === name) || {}).id || ''; }
+  // Posts table drives the Calendar and Grid preview. Defined in Phase 1.
+  const POSTS_TABLE_ID = tableId('Posts');
+  // Backstage field names are snake_case; Status is 'status'.
+  const STATUS_FIELD = 'status';
+
+  // ── Default column widths ──
+  // All columns default to 120px.
+  // User manual resizes are saved to localStorage and override this.
+  function defaultWidth(col) { return 120; }
+
+  // ── Clear stale column widths from localStorage ──
+  // Bump this version string any time default widths change, to force a reset.
+  const COL_WIDTHS_VERSION = 'v4';
+  try {
+    if (localStorage.getItem('colWidthsVersion') !== COL_WIDTHS_VERSION) {
+      // Remove all saved colWidths entries for every table
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('colWidths_'))
+        .forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('colWidthsVersion', COL_WIDTHS_VERSION);
+    }
+  } catch {}
+
+  // ── State ──
+  let currentTableId = TABLES[0]?.id || '';
+  let rawRows    = [];
+  let colOrder   = [];
+  let colWidths  = {};
+  let tableSchema = {};  // {fieldName: {type, choices[]}}
+  let sortCol    = null, sortDir = 'asc';
+  let activeFilter = null;   // {col, op, val}
+  let openDropdown = null;          // currently open cell dropdown element
+  let activeEditor = null;          // currently open inline text editor element
+  let currentTextareaFields = null; // set after TEXTAREA_FIELDS is defined below
+  let openExpandPopover = null;     // currently open cell expand popover element
+
+  // Columns shown first, in this order, when a table has them.
+  const PRIORITY = ['post_date','series','title','status','name','text','type','ask',
+                    'due_date','hex','rgb','source','verified','slides','caption',
+                    'pinterest_title','x_text','app_slide','notes','updated_by'];
+
+  // ── Persistence ──
+  const lsKey = k => k + '_' + currentTableId;
+  function saveLS(k, v)  { try { localStorage.setItem(lsKey(k), JSON.stringify(v)); } catch {} }
+  function loadLS(k, fb) { try { const v = localStorage.getItem(lsKey(k)); return v ? JSON.parse(v) : fb; } catch { return fb; } }
+
+  // ── Section switching ──
+  function switchSection(section, el) {
+    document.getElementById('section-table').style.display    = section === 'table'    ? '' : 'none';
+    document.getElementById('section-calendar').style.display = section === 'calendar' ? '' : 'none';
+    document.getElementById('section-feed').style.display     = section === 'feed'     ? '' : 'none';
+    document.getElementById('add-field-btn').style.display    = section === 'table'    ? '' : 'none';
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    closeSidebar();
+    if (section === 'calendar') {
+      document.getElementById('topbar-title').textContent = 'Calendar';
+      document.getElementById('record-count').textContent = '';
+      loadCalendar();
+    }
+    if (section === 'feed') {
+      document.getElementById('topbar-title').textContent = 'Grid preview';
+      document.getElementById('record-count').textContent = '';
+      loadFeed();
+    }
+  }
+
+  // Per-table default filter + sort, keyed by table name. Filled in Phase 1.
+  const TABLE_DEFAULTS = {};
+
+  function applyTableDefaults(tableId) {
+    const name     = (TABLES.find(t => t.id === tableId) || {}).name || '';
+    const defaults = TABLE_DEFAULTS[name];
+    if (defaults) {
+      sortCol = defaults.sortCol; sortDir = defaults.sortDir;
+      activeFilter = defaults.filter ? { ...defaults.filter } : null;
+    } else {
+      sortCol = null; sortDir = 'asc'; activeFilter = null;
+    }
+  }
+
+  function selectTable(id, name, el) {
+    document.getElementById('section-table').style.display    = '';
+    document.getElementById('section-calendar').style.display = 'none';
+    document.getElementById('section-feed').style.display     = 'none';
+    document.getElementById('add-field-btn').style.display    = '';
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    currentTableId = id;
+    applyTableDefaults(id);
+    document.getElementById('topbar-title').textContent = name;
+    updateActiveTags();
+    loadTable(id);
+    closeSidebar();
+  }
+
+  // ── Load Table ──
+  async function loadTable(tableId) {
+    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('table-wrap').style.display = 'none';
+    document.getElementById('record-count').textContent = '…';
+
+    // Fetch records, schema, and saved column order in parallel
+    const [recRes, schRes, orderRes] = await Promise.all([
+      authFetch(`/api/records/${tableId}`),
+      authFetch(`/api/schema/${tableId}`),
+      authFetch(`/api/settings/colOrder_${tableId}`)
+    ]);
+    rawRows     = await recRes.json();
+    tableSchema = await schRes.json();
+    const orderVal = (await orderRes.json()).value;
+
+    // Extract injected meta-keys from schema, then remove them so they don't
+    // pollute tableSchema (which is keyed by field name for cell rendering).
+    const knownFields = tableSchema['__knownFields__'] || [];
+    delete tableSchema['__knownFields__'];
+    const serverTextareaFields = tableSchema['__textareaFields__'] || [];
+    delete tableSchema['__textareaFields__'];
+    // Merge server-declared longtext fields with the static TEXTAREA_FIELDS set
+    currentTextareaFields = serverTextareaFields.length
+      ? new Set([...TEXTAREA_FIELDS, ...serverTextareaFields])
+      : TEXTAREA_FIELDS;
+
+    if (!rawRows.length) {
+      // Don't return early — still need to build colOrder so Add Record modal works.
+      document.getElementById('loading').innerHTML = '<div class="empty-state">No records found.</div>';
+      document.getElementById('table-wrap').style.display = 'none';
+      // Build colOrder from known fields so the Add Record modal has something to show.
+      colOrder = [...PRIORITY.filter(k => knownFields.includes(k)),
+                  ...knownFields.filter(k => !PRIORITY.includes(k) && k !== '_id')];
+      colWidths = loadLS('colWidths', {});
+      return;
+    }
+
+    // Column list: if the table has a schema (knownFields), use it as the authoritative
+    // column set — removed fields won't reappear from stale record data.
+    // For tables without a schema, fall back to all keys from actual records.
+    const recordKeys = [...new Set(rawRows.flatMap(r => Object.keys(r)))];
+    const allKeys = knownFields.length ? knownFields : [...new Set([...recordKeys, ...knownFields])];
+    // Server order takes priority; fall back to localStorage for backwards compat
+    const saved = orderVal ? JSON.parse(orderVal) : loadLS('colOrder', null);
+    // Use saved order if it exists — filter to only columns that are present in allKeys,
+    // then append any new columns not previously seen.
+    colOrder = (saved && saved.length)
+      ? [...saved.filter(c => allKeys.includes(c)), ...allKeys.filter(c => !saved.includes(c))]
+      : [...PRIORITY.filter(k => allKeys.includes(k)), ...allKeys.filter(k => !PRIORITY.includes(k))];
+
+    colWidths = loadLS('colWidths', {});
+
+    // Populate field pickers in panels
+    populateFieldSelects(allKeys);
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('table-wrap').style.display = '';
+    applyView();
+  }
+
+  function populateFieldSelects(keys) {
+    ['filter-col','sort-col-sel'].forEach(id => {
+      const sel = document.getElementById(id);
+      const current = sel.value;
+      sel.innerHTML = '<option value="">— Pick a field —</option>';
+      keys.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+      if (current) sel.value = current;
+    });
+  }
+
+  // ── Apply view ──
+  function applyView() {
+    const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+    let rows = rawRows;
+
+    // Search filter
+    if (q) {
+      rows = rows.filter(row =>
+        Object.values(row).some(v => {
+          if (typeof v === 'string') return v.toLowerCase().includes(q);
+          if (typeof v === 'number') return String(v).includes(q);
+          if (Array.isArray(v))     return v.some(x => x.filename?.toLowerCase().includes(q));
+          return false;
+        })
+      );
+    }
+
+    // Panel filter
+    if (activeFilter) {
+      const { col, op, val } = activeFilter;
+      rows = rows.filter(row => {
+        const cv = row[col];
+        if (op === 'empty')     return cv === undefined || cv === null || cv === '';
+        if (op === 'not_empty') return cv !== undefined && cv !== null && cv !== '';
+        const str = typeof cv === 'string' ? cv : String(cv ?? '');
+        if (op === 'equals')     return str.toLowerCase() === val.toLowerCase();
+        if (op === 'not_equals') return str.toLowerCase() !== val.toLowerCase();
+        if (op === 'contains')   return str.toLowerCase().includes(val.toLowerCase());
+        return true;
+      });
+    }
+
+    // Sort
+    if (sortCol) {
+      rows = [...rows].sort((a, b) => {
+        let av = a[sortCol] ?? '', bv = b[sortCol] ?? '';
+        if (typeof av === 'boolean') av = av ? 1 : 0;
+        if (typeof bv === 'boolean') bv = bv ? 1 : 0;
+        if (Array.isArray(av)) av = av.length;
+        if (Array.isArray(bv)) bv = bv.length;
+        if (av < bv) return sortDir === 'asc' ? -1 : 1;
+        if (av > bv) return sortDir === 'asc' ?  1 : -1;
+        return 0;
+      });
+    }
+
+    const total = rawRows.length, shown = rows.length;
+    document.getElementById('record-count').textContent =
+      `${shown}${shown !== total ? ' of ' + total : ''} record${total !== 1 ? 's' : ''}`;
+
+    renderColgroup();
+    renderHeader();
+    renderRows(rows);
+  }
+
+  // ── Colgroup (for fixed widths) ──
+  function renderColgroup() {
+    const cg = document.getElementById('colgroup');
+    cg.innerHTML = colOrder.map(c => {
+      const w = colWidths[c] || defaultWidth(c);
+      return `<col style="width:${w}px">`;
+    }).join('') + '<col style="width:32px">';
+    applyTableWidth();
+  }
+
+  function applyTableWidth() {
+    const total = colOrder.reduce((s, c) => s + (colWidths[c] || defaultWidth(c)), 0) + 32;
+    document.getElementById('main-table').style.width = total + 'px';
+  }
+
+  // ── Header ──
+  // Column reorder uses pure mouse events (no HTML5 drag API) so resize handle
+  // never conflicts with a drag-start event.
+  function renderHeader() {
+    const thead = document.getElementById('thead');
+    const row   = document.createElement('tr');
+
+    colOrder.forEach((col, idx) => {
+      const th = document.createElement('th');
+      if (sortCol === col) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+
+      // Label inner — mousedown starts either a reorder (if mouse moves) or sort (if release without move)
+      const inner = document.createElement('div');
+      inner.className = 'th-inner';
+      inner.style.cursor = 'grab';
+      inner.innerHTML = `${escHtml(col)}<span class="sort-arrow"></span>`;
+      inner.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const startX = e.clientX;
+        let reordering = false;
+        let targetIdx  = idx;
+
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:grabbing';
+
+        function onMove(ev) {
+          if (!reordering && Math.abs(ev.clientX - startX) > 5) {
+            reordering = true;
+            document.body.appendChild(overlay);
+            th.classList.add('dragging');
+          }
+          if (!reordering) return;
+          document.querySelectorAll('#thead th').forEach((t, i) => {
+            const r = t.getBoundingClientRect();
+            t.classList.remove('drag-over');
+            if (ev.clientX >= r.left && ev.clientX <= r.right && i !== idx) {
+              targetIdx = i;
+              t.classList.add('drag-over');
+            }
+          });
+        }
+        function onUp() {
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup',  onUp);
+          th.classList.remove('dragging');
+          document.querySelectorAll('th.drag-over').forEach(t => t.classList.remove('drag-over'));
+          if (overlay.parentNode) document.body.removeChild(overlay);
+          if (reordering) {
+            if (targetIdx !== idx) {
+              const moved = colOrder.splice(idx, 1)[0];
+              colOrder.splice(targetIdx, 0, moved);
+              saveLS('colOrder', colOrder);
+              authFetch(`/api/settings/colOrder_${currentTableId}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({value: JSON.stringify(colOrder)})
+              });
+              applyView();
+            }
+          } else {
+            clickSort(col);
+          }
+        }
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup',   onUp);
+      });
+      th.appendChild(inner);
+
+      // Resize handle — entirely separate from reorder
+      const handle = document.createElement('div');
+      handle.className = 'resize-handle';
+      handle.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        startResize(e, idx, col);
+      });
+      th.appendChild(handle);
+
+      row.appendChild(th);
+    });
+
+    // Empty header cell for the delete column
+    const deleteTh = document.createElement('th');
+    deleteTh.className = 'delete-cell';
+    row.appendChild(deleteTh);
+
+    thead.innerHTML = '';
+    thead.appendChild(row);
+  }
+
+  // ── Rows ──
+  function renderRows(rows) {
+    const tableName = document.getElementById('topbar-title').textContent;
+    const isIdeasTable = tableName === 'Ideas';
+    document.getElementById('tbody').innerHTML = rows.map(row =>
+      `<tr data-id="${escHtml(row['_id'])}">` +
+      colOrder.map(col => {
+        const editable = !NO_INLINE_EDIT.has(col) && !tableSchema[col];
+        const attr = editable
+          ? ` onclick="handleCellClick(event,'${escHtml(col)}','${escHtml(row['_id'])}')"` : '';
+        return `<td${attr}><div class="cell-wrap">${renderCell(col, row[col], row)}</div></td>`;
+      }).join('') +
+      `<td class="delete-cell"><div class="cell-wrap" style="display:flex;align-items:center;justify-content:center;padding:0;">` +
+        (isIdeasTable ? `<button class="promote-row-btn" onclick="openPromoteModal('${escHtml(row['_id'])}',event)" title="Promote to table">→</button>` : '') +
+        `<button class="delete-row-btn" onclick="deleteRow('${escHtml(row['_id'])}')" title="Delete row">✕</button>` +
+      `</div></td>` +
+      '</tr>'
+    ).join('');
+  }
+
+  async function deleteRow(recordId) {
+    if (!confirm('Delete this row? This cannot be undone.')) return;
+    const resp = await authFetch(`/api/records/${currentTableId}/${recordId}`, { method: 'DELETE' });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      alert('Delete failed: ' + (err.error || resp.status));
+      return;
+    }
+    rawRows = rawRows.filter(r => r['_id'] !== recordId);
+    applyView();
+  }
+
+  // ── Sort ──
+  function clickSort(col) {
+    if (sortCol === col) {
+      sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortCol = col; sortDir = 'asc';
+    }
+    updateActiveTags();
+    closeAllPanels();
+    applyView();
+  }
+
+  function applySort() {
+    const col = document.getElementById('sort-col-sel').value;
+    const dir = document.getElementById('sort-dir-sel').value;
+    if (!col) return;
+    sortCol = col; sortDir = dir;
+    updateActiveTags();
+    closeAllPanels();
+    applyView();
+  }
+
+  function clearSort() {
+    sortCol = null; sortDir = 'asc';
+    document.getElementById('sort-col-sel').value = '';
+    updateActiveTags();
+    closeAllPanels();
+    applyView();
+  }
+
+  // ── Filter ──
+  function applyFilter() {
+    const col = document.getElementById('filter-col').value;
+    const op  = document.getElementById('filter-op').value;
+    const val = document.getElementById('filter-val').value.trim();
+    if (!col) return;
+    activeFilter = { col, op, val };
+    updateActiveTags();
+    closeAllPanels();
+    applyView();
+  }
+
+  function clearFilter() {
+    activeFilter = null;
+    document.getElementById('filter-col').value = '';
+    document.getElementById('filter-val').value = '';
+    updateActiveTags();
+    closeAllPanels();
+    applyView();
+  }
+
+  function updateActiveTags() {
+    const container = document.getElementById('active-tags');
+    let html = '';
+    if (activeFilter) {
+      const opLabel = {'contains':'contains','equals':'=','not_equals':'≠','not_empty':'is not empty','empty':'is empty'}[activeFilter.op];
+      html += `<span class="active-tag">${escHtml(activeFilter.col)} ${opLabel}${activeFilter.val ? ' "'+escHtml(activeFilter.val)+'"' : ''}
+        <button onclick="clearFilter()">✕</button></span>`;
+    }
+    if (sortCol) {
+      html += `<span class="active-tag">↑↓ ${escHtml(sortCol)} ${sortDir === 'asc' ? 'A→Z' : 'Z→A'}
+        <button onclick="clearSort()">✕</button></span>`;
+    }
+    container.innerHTML = html;
+    document.getElementById('btn-filter').classList.toggle('active', !!activeFilter);
+    document.getElementById('btn-sort').classList.toggle('active', !!sortCol);
+  }
+
+  // ── Panel toggles ──
+  function togglePanel(panelId, btnId) {
+    const panel = document.getElementById(panelId);
+    const isOpen = panel.classList.contains('open');
+    closeAllPanels();
+    if (!isOpen) {
+      panel.classList.add('open');
+      document.getElementById(btnId)?.classList.add('active');
+    }
+  }
+
+  function closeAllPanels() {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('open'));
+    // don't remove active from filter/sort buttons (they use activeFilter/sortCol)
+    document.getElementById('btn-filter').classList.toggle('active', !!activeFilter);
+    document.getElementById('btn-sort').classList.toggle('active', !!sortCol);
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.panel') && !e.target.closest('.tb-btn')) closeAllPanels();
+  });
+
+  // ── Search toggle ──
+  function toggleSearch() {
+    const wrap = document.getElementById('search-wrap');
+    const input = document.getElementById('search-input');
+    const isOpen = wrap.classList.contains('open');
+    wrap.classList.toggle('open');
+    if (!isOpen) { setTimeout(() => input.focus(), 200); }
+    else { input.value = ''; applyView(); }
+  }
+
+  // ── Column resize ──
+  let resizeState = null;
+
+  function startResize(e, idx, col) {
+    const startX = e.clientX;
+    const startW = colWidths[col] || defaultWidth(col);
+    e.target.classList.add('resizing');
+    document.body.classList.add('col-resizing');
+
+    function onMove(ev) {
+      const newW = Math.max(60, startW + (ev.clientX - startX));
+      colWidths[col] = newW;
+      const cols = document.getElementById('colgroup').children;
+      if (cols[idx]) cols[idx].style.width = newW + 'px';
+      applyTableWidth();
+    }
+    function onUp() {
+      saveLS('colWidths', colWidths);
+      document.body.classList.remove('col-resizing');
+      document.querySelectorAll('.resize-handle.resizing').forEach(h => h.classList.remove('resizing'));
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    }
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }
+
+  // ── Cell renderer ──
+  function renderCell(col, val, row) {
+    const isEmpty = val === undefined || val === null || val === '';
+
+    // ── Checkbox fields ──
+    if (tableSchema[col]?.type === 'checkbox') {
+      const recordId = row['_id'] || '';
+      return `<span class="cell-check ${val ? 'yes' : 'no'}" style="cursor:pointer"
+        onclick="toggleCheckbox(event,'${escHtml(col)}','${escHtml(recordId)}')"
+      >${val ? '✓' : '–'}</span>`;
+    }
+
+    // ── Single-select editable dropdown ──
+    if (tableSchema[col]?.type === 'singleSelect') {
+      const choices = tableSchema[col].choices || [];
+      const display = isEmpty ? '' : String(val);
+      const recordId = row['_id'] || '';
+      const isBadge = col === STATUS_FIELD;
+      const badgeCls = isBadge ? (
+        {'Posted':'status-posted','Needs you':'status-needs',
+         'Draft':'status-draft','Approved':'status-approved',
+         'Unused':'status-unused','Open':'status-needs',
+         'Done':'status-posted'}[display] || 'status-default'
+      ) : '';
+      const inner = display
+        ? (isBadge
+            ? `<span class="status-badge ${badgeCls}">${escHtml(display)}</span>`
+            : `<span class="cell-text">${escHtml(display)}</span>`)
+        : `<span style="color:#ccc;font-size:12px">— select —</span>`;
+      return `<div class="select-cell"
+                   data-col="${escHtml(col)}"
+                   data-record="${escHtml(recordId)}"
+                   data-table="${escHtml(currentTableId)}"
+                   data-current="${escHtml(display)}"
+                   onclick="openCellDropdown(event, this)">${inner}<span class="chevron">▾</span></div>`;
+    }
+
+    if (isEmpty) return '<span style="color:#ccc">—</span>';
+    if (col === 'Seq') return `<span class="seq-num">#${val}</span>`;
+    if ((col === 'Post Date' || /(^|_)date$/.test(col)) && /^\d{4}-\d{2}-\d{2}$/.test(String(val))) {
+      const d = new Date(val + 'T00:00:00');
+      return `<span class="date-cell">${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>`;
+    }
+    if (typeof val === 'boolean') {
+      const recordId = row['_id'] || '';
+      return `<span class="cell-check ${val ? 'yes' : 'no'}" style="cursor:pointer"
+        onclick="toggleCheckbox(event,'${escHtml(col)}','${escHtml(recordId)}')"
+      >${val ? '✓' : '–'}</span>`;
+    }
+
+    // ── Carousel (slides column) ──
+    // slides = [{template, content, image_url}, ...]; only rendered slides have image_url.
+    if (col === 'slides' && Array.isArray(val) && val.length) {
+      const urls = val.map(sl => sl && sl.image_url).filter(u => u && u.startsWith('http'));
+      if (!urls.length) return `<span style="color:#aeaeb2;font-size:11px">${val.length} slides, not rendered</span>`;
+      const thumbs = urls.map((u, i) =>
+        `<img class="carousel-slide" src="${escHtml(u)}" alt="Slide ${i+1}"
+              onclick="openLightbox(JSON.parse(this.dataset.urls),${i})" data-urls="${escHtml(JSON.stringify(urls))}"
+              onerror="this.style.display='none'">`).join('');
+      return `<div class="carousel-wrap">${thumbs}</div>
+              <div class="carousel-count">${val.length} slides · scroll →</div>`;
+    }
+
+    // ── Single image attachment ([{url}] array) ──
+    if (Array.isArray(val) && val.length && val[0]?.url) {
+      const img      = val[0];
+      // Use Cloudinary URL field if present, otherwise fall back to the attachment URL
+      // (calendar Image field already contains a permanent Cloudinary URL directly)
+      const cloudUrl = (row['Cloudinary URL'] && typeof row['Cloudinary URL'] === 'string'
+                        && !row['Cloudinary URL'].includes(',')
+                        && row['Cloudinary URL'].startsWith('http'))
+                       ? row['Cloudinary URL']
+                       : (img.url && img.url.startsWith('http') ? img.url : null);
+      if (!cloudUrl) return `<span style="color:#ccc;font-size:11px">No image</span>`;
+      const label = img.filename || col;
+      return `<img class="img-responsive" src="${escHtml(cloudUrl)}" alt="${escHtml(label)}"
+                   data-src="${escHtml(cloudUrl)}"
+                   onclick="openModal(this.dataset.src)"
+                   onerror="this.style.display='none'">`;
+    }
+
+    // ── Cloudinary URL column ──
+    if (col === 'Cloudinary URL' && typeof val === 'string') {
+      const urls = val.split(',').map(u => u.trim()).filter(u => u.startsWith('http'));
+      if (urls.length === 0) return escHtml(val);
+      if (urls.length === 1) {
+        // Video URL — thumbnail preview with play button, click opens modal
+        if (urls[0].match(/\.(mp4|mov|webm)(\?|$)/i) || urls[0].includes('/video/upload/')) {
+          // Cloudinary auto-thumbnail: swap /video/upload/ → /video/upload/so_0,w_400/ and .mp4 → .jpg
+          const thumb = urls[0].includes('/video/upload/')
+            ? urls[0].replace('/video/upload/', '/video/upload/so_0,w_400/').replace(/\.mp4(\?.*)?$/i, '.jpg')
+            : '';
+          const safeUrl = escHtml(urls[0]);
+          const imgHtml = thumb
+            ? `<img src="${escHtml(thumb)}" onerror="this.style.display='none'">`
+            : `<div style="height:120px;background:#111;border-radius:4px"></div>`;
+          return `<div class="cell-video-thumb" onclick="openVideoModal('${safeUrl}')">
+            ${imgHtml}
+            <div class="play-btn">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+                <circle cx="22" cy="22" r="22" fill="rgba(255,255,255,0.92)"/>
+                <polygon points="18,13 34,22 18,31" fill="#1a1a1a"/>
+              </svg>
+            </div>
+          </div>`;
+        }
+        return `<div class="cell-url"><a href="${escHtml(urls[0])}" target="_blank">View ↗</a></div>`;
+      }
+      // Multiple URLs — show one link per image
+      return `<div class="cell-url" style="display:flex;flex-wrap:wrap;gap:4px;">` +
+        urls.map((u, i) => `<a href="${escHtml(u)}" target="_blank">${i + 1} ↗</a>`).join('') +
+        `</div>`;
+    }
+
+    // Other URLs
+    if (typeof val === 'string' && val.startsWith('http')) {
+      return `<div class="cell-url"><a href="${escHtml(val)}" target="_blank">View ↗</a></div>`;
+    }
+    // Multiline
+    if (typeof val === 'string' && val.includes('\n')) {
+      return `<div class="cell-multiline">${escHtml(val)}</div>` +
+        `<button class="cell-expand-btn" data-col="${escHtml(col)}" data-val="${escHtml(val)}" onclick="openCellExpand(event)" title="Expand">⤢</button>`;
+    }
+    // Plain text — show expand icon when content may be clipped
+    if (typeof val === 'string') {
+      const btn = val.length > 55
+        ? `<button class="cell-expand-btn" data-col="${escHtml(col)}" data-val="${escHtml(val)}" onclick="openCellExpand(event)" title="Expand">⤢</button>`
+        : '';
+      return `<span class="cell-text">${escHtml(String(val))}</span>${btn}`;
+    }
+    return `<span class="cell-text">${escHtml(String(val))}</span>`;
+  }
+
+  function escHtml(s) {
+    if (typeof s !== 'string') s = String(s ?? '');
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Cell dropdown ──
+  // Badge color hints for status-like fields
+  const CHOICE_COLORS = {
+    'Posted':'#d1f5e0','Needs you':'#fde2dc','Draft':'#f3f4f6',
+    'Approved':'#ede9fe','Unused':'#fef3c7','Open':'#fde2dc','Done':'#d1f5e0',
+  };
+  const CHOICE_TEXT_COLORS = {
+    'Posted':'#1a6b3c','Needs you':'#9a3412','Draft':'#6b7280',
+    'Approved':'#5b21b6','Unused':'#92400e','Open':'#9a3412','Done':'#1a6b3c',
+  };
+
+  function openCellDropdown(e, cellEl) {
+    e.stopPropagation();
+    closeOpenDropdown();
+
+    const col      = cellEl.dataset.col;
+    const recordId = cellEl.dataset.record;
+    const tableId  = cellEl.dataset.table;
+    const current  = cellEl.dataset.current;
+    const choices  = tableSchema[col]?.choices || [];
+
+    const rect = cellEl.getBoundingClientRect();
+    const dd   = document.createElement('div');
+    dd.className = 'cell-dropdown';
+    dd.style.top  = (rect.bottom + 4) + 'px';
+    dd.style.left = rect.left + 'px';
+
+    choices.forEach(choice => {
+      const item = document.createElement('div');
+      item.className = 'cell-dropdown-item' + (choice === current ? ' selected' : '');
+      const bg  = CHOICE_COLORS[choice] || '#f0ebe1';
+      const fg  = CHOICE_TEXT_COLORS[choice] || '#3a3a3a';
+      item.innerHTML =
+        `<span class="item-dot" style="background:${bg};border:1px solid ${fg}22"></span>${escHtml(choice)}`;
+      item.onclick = e => { e.stopPropagation(); selectChoice(cellEl, choice, recordId, tableId, col, dd); };
+      dd.appendChild(item);
+    });
+
+    // Clear option
+    if (current) {
+      const clear = document.createElement('div');
+      clear.className = 'cell-dropdown-clear';
+      clear.textContent = '✕  Clear selection';
+      clear.onclick = e => { e.stopPropagation(); selectChoice(cellEl, null, recordId, tableId, col, dd); };
+      dd.appendChild(clear);
+    }
+
+    document.body.appendChild(dd);
+    openDropdown = dd;
+
+    // Flip up if too close to bottom
+    const ddRect = dd.getBoundingClientRect();
+    if (ddRect.bottom > window.innerHeight - 10) {
+      dd.style.top = (rect.top - ddRect.height - 4) + 'px';
+    }
+  }
+
+  function closeOpenDropdown() {
+    if (openDropdown) { openDropdown.remove(); openDropdown = null; }
+  }
+
+  document.addEventListener('click', closeOpenDropdown);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeOpenDropdown(); closeCellExpand(); } });
+
+  // ── Cell expand popover ──
+  function openCellExpand(e) {
+    e.stopPropagation();
+    closeCellExpand();
+    const btn = e.currentTarget;
+    const col = btn.dataset.col;
+    const val = btn.dataset.val;
+
+    const pop = document.createElement('div');
+    pop.className = 'cell-expand-popover';
+    pop.innerHTML =
+      `<div class="cell-expand-header">` +
+        `<span>${escHtml(col)}</span>` +
+        `<button onclick="closeCellExpand()" title="Close">×</button>` +
+      `</div>` +
+      `<div class="cell-expand-body">${escHtml(val)}</div>`;
+
+    document.body.appendChild(pop);
+    openExpandPopover = pop;
+
+    // Position near the button, flip if near viewport edges
+    const rect = btn.getBoundingClientRect();
+    const popW = 340;
+    let left = rect.left;
+    let top  = rect.bottom + 6;
+    if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+    if (left < 8) left = 8;
+    pop.style.left = left + 'px';
+    pop.style.top  = top  + 'px';
+
+    // Flip upward if too close to bottom
+    requestAnimationFrame(() => {
+      const popH = pop.getBoundingClientRect().height;
+      if (top + popH > window.innerHeight - 12) {
+        pop.style.top = Math.max(8, rect.top - popH - 6) + 'px';
+      }
+    });
+  }
+
+  function closeCellExpand() {
+    if (openExpandPopover) { openExpandPopover.remove(); openExpandPopover = null; }
+  }
+
+  document.addEventListener('click', e => {
+    if (openExpandPopover && !e.target.closest('.cell-expand-popover') && !e.target.closest('.cell-expand-btn')) {
+      closeCellExpand();
+    }
+  });
+
+  async function selectChoice(cellEl, value, recordId, tableId, col, dd) {
+    dd.remove(); openDropdown = null;
+    cellEl.classList.add('cell-saving');
+
+    try {
+      const res = await authFetch(`/api/update/${tableId}/${recordId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ field: col, value: value })
+      });
+      if (!res.ok) throw new Error('Update failed');
+
+      // Update local data so the cell re-renders instantly without a full reload
+      const row = rawRows.find(r => r['_id'] === recordId);
+      if (row) {
+        if (value === null) delete row[col];
+        else row[col] = value;
+      }
+      cellEl.dataset.current = value || '';
+
+      // Re-render just this cell
+      const newHtml = renderCell(col, value ?? '', row || {});
+      const td = cellEl.closest('td');
+      if (td) td.innerHTML = newHtml;
+
+      // If Status changed and feed is visible, refresh feed
+      if (col === STATUS_FIELD && document.getElementById('section-feed').style.display !== 'none') {
+        loadFeed();
+      }
+
+    } catch (err) {
+      console.error(err);
+      cellEl.classList.remove('cell-saving');
+      alert('Could not save. Check your connection and try again.');
+    }
+  }
+
+  async function toggleCheckbox(event, col, recordId) {
+    event.stopPropagation();
+    const span = event.currentTarget;
+    const currentVal = span.classList.contains('yes'); // read live state from DOM
+    const newVal = !currentVal;
+    span.textContent = newVal ? '✓' : '–';
+    span.classList.toggle('yes', newVal);
+    span.classList.toggle('no', !newVal);
+
+    try {
+      const res = await authFetch(`/api/update/${currentTableId}/${recordId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ field: col, value: newVal })
+      });
+      if (!res.ok) throw new Error();
+      const row = rawRows.find(r => r['_id'] === recordId);
+      if (row) row[col] = newVal;
+    } catch {
+      // Revert on failure
+      span.textContent = currentVal ? '✓' : '–';
+      span.classList.toggle('yes', currentVal);
+      span.classList.toggle('no', !currentVal);
+    }
+  }
+
+  // ── Inline cell editing ──
+
+  function openCellEditor(td, col, currentVal, recordId) {
+    if (activeEditor) commitEditor(activeEditor, false); // commit any open editor first
+
+    const rect = td.getBoundingClientRect();
+    const isTextarea = currentTextareaFields.has(col);
+    const isDate     = col.includes('Date');
+    const isUrl      = col === 'URL';
+
+    const editor = document.createElement(isTextarea ? 'textarea' : 'input');
+    editor.className = 'inline-editor';
+    if (!isTextarea) editor.type = isDate ? 'date' : isUrl ? 'url' : 'text';
+    editor.value    = currentVal ?? '';
+    editor.style.left   = rect.left   + 'px';
+    editor.style.top    = rect.top    + 'px';
+    editor.style.width  = Math.max(rect.width, 180) + 'px';
+    editor.style.height = Math.max(rect.height, isTextarea ? 90 : 34) + 'px';
+
+    editor._col         = col;
+    editor._recordId    = recordId;
+    editor._originalVal = String(currentVal ?? '');
+    editor._td          = td;
+
+    document.body.appendChild(editor);
+    editor.focus();
+    if (!isDate) editor.select();
+    activeEditor = editor;
+
+    editor.addEventListener('blur',    ()  => commitEditor(editor, true));
+    editor.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); cancelEditor(editor); return; }
+      // Enter saves for single-line inputs; Ctrl/Cmd+Enter saves for textareas
+      if (ev.key === 'Enter' && (!isTextarea || ev.ctrlKey || ev.metaKey)) {
+        ev.preventDefault();
+        commitEditor(editor, true);
+      }
+    });
+  }
+
+  async function commitEditor(editor, save) {
+    if (activeEditor !== editor) return;
+    activeEditor = null;
+    editor.remove();
+    if (!save) return;
+
+    const col       = editor._col;
+    const recordId  = editor._recordId;
+    const newVal    = editor.value.trim();
+    if (newVal === editor._originalVal) return; // nothing changed
+
+    // Preserve numeric type for number fields (e.g. Seq) so sorting still works correctly
+    const row = rawRows.find(r => r['_id'] === recordId);
+    const wasNumber = typeof row?.[col] === 'number';
+    let value = newVal === '' ? null : newVal;
+    if (value !== null && wasNumber) {
+      const parsed = Number(value);
+      if (!isNaN(parsed)) value = parsed;
+    }
+
+    try {
+      const res = await authFetch(`/api/update/${currentTableId}/${recordId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ field: col, value })
+      });
+      if (!res.ok) throw new Error('Update failed');
+
+      const row = rawRows.find(r => r['_id'] === recordId);
+      if (row) {
+        if (value === null) delete row[col];
+        else row[col] = value;
+      }
+      const td = editor._td;
+      if (td) td.innerHTML = renderCell(col, value ?? '', row || {});
+    } catch (err) {
+      console.error(err);
+      alert('Could not save — please try again.');
+    }
+  }
+
+  function cancelEditor(editor) {
+    if (activeEditor === editor) activeEditor = null;
+    editor.remove();
+  }
+
+  function handleCellClick(e, col, recordId) {
+    if (e.target.closest('.select-cell, .cell-check, img, a')) return;
+    const td  = e.currentTarget;
+    const row = rawRows.find(r => r['_id'] === recordId);
+    openCellEditor(td, col, row?.[col], recordId);
+  }
+
+  // ── Modal ──
+  let _lightboxUrls = [], _lightboxIndex = -1;
+
+  function openLightbox(urls, index) {
+    _lightboxUrls = urls;
+    _lightboxIndex = index;
+    _showLightboxFrame();
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function _showLightboxFrame() {
+    const src = _lightboxUrls[_lightboxIndex] || '';
+    const vid = document.getElementById('modal-video');
+    vid.classList.remove('active'); vid.pause(); vid.src = '';
+    const imgEl = document.getElementById('modal-img');
+    imgEl.src = src; imgEl.style.display = '';
+    document.getElementById('modal-caption').textContent = '';
+    const counter = document.getElementById('modal-counter');
+    counter.textContent = _lightboxUrls.length > 1 ? `${_lightboxIndex + 1} / ${_lightboxUrls.length}` : '';
+    document.getElementById('modal-prev').classList.toggle('hidden', _lightboxIndex <= 0);
+    document.getElementById('modal-next').classList.toggle('hidden', _lightboxIndex >= _lightboxUrls.length - 1);
+  }
+
+  function lightboxNav(dir) {
+    const next = _lightboxIndex + dir;
+    if (next < 0 || next >= _lightboxUrls.length) return;
+    _lightboxIndex = next;
+    _showLightboxFrame();
+  }
+
+  function openModal(src, caption) {
+    _lightboxUrls = [src]; _lightboxIndex = 0;
+    const vid = document.getElementById('modal-video');
+    vid.classList.remove('active');
+    vid.pause(); vid.src = '';
+    document.getElementById('modal-img').src = src;
+    document.getElementById('modal-img').style.display = '';
+    document.getElementById('modal-caption').textContent = caption || '';
+    document.getElementById('modal-counter').textContent = '';
+    document.getElementById('modal-prev').classList.add('hidden');
+    document.getElementById('modal-next').classList.add('hidden');
+    document.getElementById('modal').classList.add('open');
+  }
+  function openVideoModal(src, caption) {
+    document.getElementById('modal-img').src = '';
+    document.getElementById('modal-img').style.display = 'none';
+    const vid = document.getElementById('modal-video');
+    vid.src = src;
+    vid.classList.add('active');
+    document.getElementById('modal-caption').textContent = caption || '';
+    document.getElementById('modal').classList.add('open');
+  }
+  function closeModal(e) {
+    if (e && !e.target.classList.contains('modal-backdrop') && !e.target.classList.contains('modal-close')) return;
+    document.getElementById('modal').classList.remove('open');
+    document.getElementById('modal-img').src = '';
+    const vid = document.getElementById('modal-video');
+    vid.pause(); vid.src = '';
+    vid.classList.remove('active');
+    document.getElementById('modal-img').style.display = '';
+    _lightboxUrls = []; _lightboxIndex = -1;
+  }
+  document.addEventListener('keydown', e => {
+    const modal = document.getElementById('modal');
+    if (!modal.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+      modal.classList.remove('open');
+      document.getElementById('modal-img').src = '';
+      const vid = document.getElementById('modal-video');
+      vid.pause(); vid.src = ''; vid.classList.remove('active');
+      document.getElementById('modal-img').style.display = '';
+      _lightboxUrls = []; _lightboxIndex = -1;
+    } else if (e.key === 'ArrowLeft') {
+      lightboxNav(-1);
+    } else if (e.key === 'ArrowRight') {
+      lightboxNav(1);
+    }
+  });
+
+  // ── Calendar ──
+  let allCalData = [], calYear, calMonth;
+
+  // First slide's rendered image, if any. slides = [{template, content, image_url}, ...]
+  function firstSlideUrl(post) {
+    const slides = Array.isArray(post.slides) ? post.slides : [];
+    return (slides[0] && slides[0].image_url) || null;
+  }
+
+  async function loadCalendar() {
+    const now = new Date();
+    if (!calYear) { calYear = now.getFullYear(); calMonth = now.getMonth(); }
+    // Phase 2 replaces this with the Mon–Fri series-slot calendar.
+    const rows = POSTS_TABLE_ID
+      ? await authFetch(`/api/records/${POSTS_TABLE_ID}`).then(r => r.json())
+      : [];
+    allCalData = rows.filter(r => r.post_date).map(r => ({
+      date:  r.post_date,
+      label: r.title || '(post)',
+      type:  'other',
+      thumb: firstSlideUrl(r),
+      full:  firstSlideUrl(r),
+    }));
+    renderCalendar();
+  }
+
+  function changeMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0)  { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0;  calYear++; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const months = ['January','February','March','April','May','June',
+                    'July','August','September','October','November','December'];
+    document.getElementById('month-label').textContent = `${months[calMonth]} ${calYear}`;
+
+    const today = new Date();
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    const monthStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}`;
+    const byDate = {};
+    allCalData.forEach(p => {
+      if (!p.date.startsWith(monthStr)) return;
+      const d = parseInt(p.date.split('-')[2]);
+      if (!byDate[d]) byDate[d] = [];
+      byDate[d].push(p);
+    });
+
+    let html = '<div class="calendar-grid">';
+    days.forEach(d => html += `<div class="cal-header">${d}</div>`);
+    for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const isToday = d === today.getDate() && calMonth === today.getMonth() && calYear === today.getFullYear();
+      html += `<div class="cal-day${isToday ? ' today' : ''}">`;
+      html += `<div class="cal-day-num">${d}</div>`;
+
+      const post = (byDate[d] || [])[0];
+      if (post) {
+        html += `<div class="cal-post-label ${post.type}" title="${escHtml(post.label)}">${escHtml(post.label)}</div>`;
+        if (post.thumb) {
+          html += `<img class="cal-thumb" src="${escHtml(post.thumb)}" alt="${escHtml(post.label)}"
+            data-src="${escHtml(post.full || post.thumb)}" data-label="${escHtml(post.label)}"
+            onclick="openModal(this.dataset.src,this.dataset.label)"
+            onerror="this.style.display='none'">`;
+        }
+      }
+      html += `</div>`;
+    }
+    html += '</div>';
+    document.getElementById('cal-container').innerHTML = html;
+  }
+
+  // ── Add Record ──
+
+  // Fields that are auto-managed / attachment fields — skip in the add form
+  const SKIP_FIELDS = new Set(['slides','updated_by','Seq']);
+
+  // Fields that render as a textarea (long text)
+  const TEXTAREA_FIELDS = new Set(['caption','x_text','notes','text','ask','reason','description']);
+  // Initialize here so TEXTAREA_FIELDS is defined first (const is not hoisted)
+  currentTextareaFields = TEXTAREA_FIELDS;
+  // Columns that are NOT inline-editable (handled separately or internal fields)
+  const NO_INLINE_EDIT = new Set(['_id','slides','updated_by']);
+
+  function openAddRecordModal() {
+    const tableName = document.getElementById('topbar-title').textContent;
+    document.getElementById('add-record-title').textContent = `Add Record — ${tableName}`;
+
+    const fieldsDiv = document.getElementById('add-record-fields');
+    let html = '';
+    const fields = colOrder.filter(f => f !== '_id' && !SKIP_FIELDS.has(f));
+
+    // Checkboxes are grouped into their own row at the end
+    const checkboxFields = fields.filter(f => tableSchema[f] && tableSchema[f].type === 'checkbox');
+    const regularFields  = fields.filter(f => !(tableSchema[f] && tableSchema[f].type === 'checkbox'));
+
+    // Render regular fields in pairs
+    for (let i = 0; i < regularFields.length; i += 2) {
+      const pair = regularFields.slice(i, i + 2);
+      html += `<div class="modal-row">`;
+      pair.forEach(f => {
+        const schema = tableSchema[f];
+        let input;
+        if (schema && schema.type === 'singleSelect') {
+          const opts = schema.choices.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+          input = `<select id="arf-${escHtml(f)}"><option value="">— select —</option>${opts}</select>`;
+        } else if (currentTextareaFields.has(f)) {
+          input = `<textarea id="arf-${escHtml(f)}" rows="3" placeholder="${escHtml(f)}…"></textarea>`;
+        } else if (f.includes('date') || f.includes('Date')) {
+          input = `<input type="date" id="arf-${escHtml(f)}">`;
+        } else if (f === 'URL' || f.toLowerCase().includes('url')) {
+          input = `<input type="url" id="arf-${escHtml(f)}" placeholder="https://…">`;
+        } else {
+          input = `<input type="text" id="arf-${escHtml(f)}" placeholder="${escHtml(f)}…">`;
+        }
+        const wrap = (currentTextareaFields.has(f) || f === 'URL' || f.toLowerCase().includes('url'))
+          ? `<div class="modal-field" style="flex:1 1 100%">`
+          : `<div class="modal-field">`;
+        html += `${wrap}<label>${escHtml(f)}</label>${input}</div>`;
+      });
+      html += `</div>`;
+    }
+
+    // Render checkboxes in a single row
+    if (checkboxFields.length) {
+      html += `<div class="modal-row" style="flex-wrap:wrap; gap:16px; margin-top:4px">`;
+      checkboxFields.forEach(f => {
+        html += `<div style="display:flex;align-items:center;gap:6px">
+          <input type="checkbox" id="arf-${escHtml(f)}" style="width:auto;margin:0">
+          <label style="margin:0;text-transform:none;font-size:13px;font-weight:500;letter-spacing:0">${escHtml(f)}</label>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    fieldsDiv.innerHTML = html;
+    document.getElementById('add-record-modal').classList.add('open');
+  }
+
+  function closeAddRecordModal() {
+    document.getElementById('add-record-modal').classList.remove('open');
+  }
+
+  async function saveNewRecord() {
+    const fields = colOrder.filter(f => f !== '_id' && !SKIP_FIELDS.has(f));
+    const body = {};
+    fields.forEach(f => {
+      const el = document.getElementById(`arf-${f}`);
+      if (!el) return;
+      const schema = tableSchema[f];
+      if (schema && schema.type === 'checkbox') {
+        if (el.checked) body[f] = true; // only store true; unchecked = absent
+      } else {
+        const val = el.value.trim();
+        if (val) body[f] = val;
+      }
+    });
+
+    const res = await authFetch(`/api/records/${currentTableId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (res.ok) {
+      closeAddRecordModal();
+      loadTable(currentTableId); // refresh
+    } else {
+      alert('Error saving record. Please try again.');
+    }
+  }
+
+  // ── Grid preview ──
+  // Phase 2 limits this to Approved/Posted posts in 4:5 portrait tiles.
+  async function loadFeed() {
+    document.getElementById('feed-loading').style.display = 'flex';
+    document.getElementById('feed-grid').innerHTML = '';
+
+    const rows = POSTS_TABLE_ID
+      ? await authFetch(`/api/records/${POSTS_TABLE_ID}`).then(r => r.json())
+      : [];
+    const posts = rows.filter(r => (r[STATUS_FIELD] || '').toLowerCase() !== 'unused');
+
+    // Sort newest first (Instagram order)
+    posts.sort((a, b) => (b.post_date || '').localeCompare(a.post_date || ''));
+
+    // Move pinned post to index 0 — fetch from server so it's shared across all browsers/devices
+    let pinnedId = null;
+    try {
+      const pinRes = await authFetch('/api/settings/pinnedPostId');
+      pinnedId = (await pinRes.json()).value || null;
+    } catch {}
+    if (pinnedId) {
+      const pinnedIdx = posts.findIndex(p => p._id === pinnedId);
+      if (pinnedIdx > 0) {
+        const [pinned] = posts.splice(pinnedIdx, 1);
+        posts.unshift(pinned);
+      }
+    }
+
+    document.getElementById('feed-loading').style.display = 'none';
+    document.getElementById('feed-post-count').textContent = `${posts.length} posts`;
+
+    const grid = document.getElementById('feed-grid');
+    posts.forEach(post => {
+      const status     = (post[STATUS_FIELD] || '').toLowerCase();
+      const isPosted   = status === 'posted';
+      const isCarousel = Array.isArray(post.slides) && post.slides.length > 1;
+      const thumb      = firstSlideUrl(post) || '';
+
+      const cell = document.createElement('div');
+      cell.className = 'feed-cell';
+      cell.dataset.id = post._id;
+
+      if (thumb) {
+        cell.innerHTML = `<img src="${escHtml(thumb)}" alt="${escHtml(post.title || '')}"
+          onerror="this.onerror=null;this.style.opacity='0.3'">`;
+      } else {
+        cell.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;
+          justify-content:center;background:#f0f0ee;color:#aeaeb2;font-size:11px;
+          text-align:center;padding:8px">${escHtml(post.title || '—')}</div>`;
+      }
+
+      if (!isPosted && status) {
+        const cls   = {'needs you':'needs','approved':'approved'}[status] || 'draft';
+        const label = post[STATUS_FIELD];
+        cell.innerHTML += `<div class="feed-badge ${cls}">${label}</div>`;
+      }
+
+      if (post._id === pinnedId) {
+        cell.innerHTML += `<div class="feed-pin-icon">📌</div>`;
+      }
+
+      if (isCarousel) cell.innerHTML += `<div class="feed-carousel-icon">⧉</div>`;
+
+      cell.addEventListener('click', () => openFeedModal(post));
+      grid.appendChild(cell);
+    });
+  }
+
+  function openFeedModal(post) {
+    const slideUrls  = (Array.isArray(post.slides) ? post.slides : []).map(s => s.image_url).filter(Boolean);
+    const status     = post[STATUS_FIELD] || '';
+    const date       = post.post_date
+      ? new Date(post.post_date + 'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
+      : '—';
+    const badgeCls = {'Posted':'status-posted','Needs you':'status-needs','Approved':'status-approved',
+                      'Draft':'status-draft'}[status] || 'status-default';
+
+    let imgHtml = '';
+    if (slideUrls.length > 1) {
+      imgHtml = `<div class="feed-modal-carousel">${slideUrls.map(u => `<img src="${escHtml(u)}" alt="">`).join('')}</div>`;
+    } else if (slideUrls.length === 1) {
+      imgHtml = `<img class="feed-modal-img" src="${escHtml(slideUrls[0])}" alt="">`;
+    }
+
+    // pinnedId was fetched at loadFeed time and stamped on each cell via data attr — re-read from DOM
+    const pinnedIcon = document.querySelector('.feed-pin-icon');
+    const pinnedIdInGrid = pinnedIcon ? pinnedIcon.closest('.feed-cell')?.dataset?.id : null;
+    const isPinned = post._id === pinnedIdInGrid;
+    const pinLabel = isPinned ? '📌 Unpin from top' : '📌 Pin to top';
+
+    document.getElementById('feed-modal-inner').innerHTML = `
+      ${imgHtml}
+      <div class="feed-modal-meta">
+        <div class="feed-modal-title">${escHtml(post.title || '—')}</div>
+        <div class="feed-modal-row">
+          ${post.series ? `<span class="feed-type-tag other">${escHtml(post.series)}</span>` : ''}
+          <span class="status-badge ${badgeCls}">${escHtml(status || '—')}</span>
+          <span class="feed-modal-date">${date}</span>
+        </div>
+        ${post.caption ? `<div class="feed-modal-caption">${escHtml(post.caption)}</div>` : ''}
+        <button class="feed-pin-btn" onclick="togglePin('${post._id}')">${pinLabel}</button>
+      </div>`;
+
+    document.getElementById('feed-modal').classList.add('open');
+  }
+
+  async function togglePin(postId) {
+    const pinRes = await authFetch('/api/settings/pinnedPostId');
+    const current = (await pinRes.json()).value || null;
+    const newVal  = current === postId ? null : postId;
+    await authFetch('/api/settings/pinnedPostId', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: newVal }),
+    });
+    document.getElementById('feed-modal').classList.remove('open');
+    loadFeed();
+  }
+
+  function closeFeedModal(e) {
+    if (e && e.target !== document.getElementById('feed-modal')) return;
+    document.getElementById('feed-modal').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.getElementById('feed-modal').classList.remove('open');
+      document.getElementById('modal').classList.remove('open');
+    }
+  });
+
+  // ── Auth ──
+  let _apiKey = localStorage.getItem('apiKey') || '';
+
+  function authFetch(url, opts = {}) {
+    opts.headers = { ...(opts.headers || {}), 'X-API-Key': _apiKey };
+    return fetch(url, opts).then(res => {
+      if (res.status === 401) { showLogin(); throw new Error('Unauthorized'); }
+      return res;
+    });
+  }
+
+  function showLogin() {
+    _apiKey = '';
+    localStorage.removeItem('apiKey');
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+
+  async function submitKey() {
+    const key = document.getElementById('key-input').value.trim();
+    if (!key) return;
+    // Test the key against a lightweight endpoint
+    const res = await fetch('/api/db-status', { headers: { 'X-API-Key': key } });
+    if (res.status === 401) {
+      document.getElementById('key-error').style.display = 'block';
+      return;
+    }
+    _apiKey = key;
+    localStorage.setItem('apiKey', key);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('key-error').style.display = 'none';
+    switchSection('calendar', document.querySelector('.nav-item.active'));
+  }
+
+  function initAuth() {
+    if (!_apiKey) { showLogin(); return; }
+    // Validate saved key
+    fetch('/api/db-status', { headers: { 'X-API-Key': _apiKey } }).then(r => {
+      if (r.status === 401) showLogin();
+    });
+  }
+
+  // ── Promote Record ──
+
+  // Field mapping: Ideas field → destination field name, keyed by destination table name.
+  // "*" means "use the same field name". Fields not listed are dropped.
+  // e.g. { 'Posts': { 'idea': 'title', 'notes': 'notes' } }. Filled in when an Ideas table exists.
+  const PROMOTE_FIELD_MAP = {};
+
+  let promoteRecordId = null;
+
+  function openPromoteModal(recordId, e) {
+    e.stopPropagation();
+    promoteRecordId = recordId;
+
+    // Populate destination dropdown with all tables except Ideas
+    const sel = document.getElementById('promote-dest');
+    sel.innerHTML = '<option value="">— select a table —</option>';
+    TABLES.forEach(t => {
+      if (t.id !== currentTableId) {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.name;
+        sel.appendChild(opt);
+      }
+    });
+    sel.value = '';
+    document.getElementById('promote-preview').style.display = 'none';
+    sel.onchange = updatePromotePreview;
+
+    document.getElementById('promote-modal').classList.add('open');
+  }
+
+  function closePromoteModal() {
+    document.getElementById('promote-modal').classList.remove('open');
+    promoteRecordId = null;
+  }
+
+  function updatePromotePreview() {
+    const sel    = document.getElementById('promote-dest');
+    const destName = sel.options[sel.selectedIndex]?.text || '';
+    const preview  = document.getElementById('promote-preview');
+    if (!destName || sel.value === '') { preview.style.display = 'none'; return; }
+
+    const row   = rawRows.find(r => r['_id'] === promoteRecordId);
+    const map   = PROMOTE_FIELD_MAP[destName] || {};
+    const lines = Object.entries(map)
+      .filter(([src]) => row?.[src])
+      .map(([src, dest]) => `<b>${dest}</b> ← ${escHtml(String(row[src]).slice(0, 60))}${String(row[src]).length > 60 ? '…' : ''}`);
+
+    if (!lines.length) {
+      preview.innerHTML = '<i>No matching fields to copy.</i>';
+    } else {
+      preview.innerHTML = '<div style="font-weight:600;margin-bottom:6px">Fields to copy:</div>' + lines.join('<br>');
+    }
+    preview.style.display = '';
+  }
+
+  async function confirmPromote() {
+    const sel    = document.getElementById('promote-dest');
+    const destId = sel.value;
+    const destName = sel.options[sel.selectedIndex]?.text || '';
+    if (!destId) { alert('Please select a destination table.'); return; }
+    if (!promoteRecordId) return;
+
+    const row = rawRows.find(r => r['_id'] === promoteRecordId);
+    if (!row) return;
+
+    const map  = PROMOTE_FIELD_MAP[destName] || {};
+    const body = {};
+    Object.entries(map).forEach(([src, dest]) => {
+      if (row[src] !== undefined && row[src] !== null && row[src] !== '') {
+        body[dest] = row[src];
+      }
+    });
+
+    // Create in destination table
+    const createRes = await authFetch(`/api/records/${destId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!createRes.ok) {
+      const err = await createRes.json().catch(() => ({}));
+      alert('Could not create record in destination: ' + (err.error || 'unknown error'));
+      return;
+    }
+
+    // Delete from Ideas
+    const delRes = await authFetch(`/api/records/${currentTableId}/${promoteRecordId}`, { method: 'DELETE' });
+    if (!delRes.ok) {
+      alert('Record promoted but could not be removed from Ideas — delete it manually.');
+    }
+
+    closePromoteModal();
+    // Remove from local rawRows and re-render without a full reload
+    rawRows = rawRows.filter(r => r['_id'] !== promoteRecordId);
+    applyView();
+    document.getElementById('record-count').textContent = `${rawRows.length} record${rawRows.length !== 1 ? 's' : ''}`;
+  }
+
+  // ── Create Table Modal ──
+
+  const CT_TYPE_LABELS = {
+    text: 'Short Text', longtext: 'Long Text', number: 'Number',
+    date: 'Date', singleSelect: 'Single Select', checkbox: 'Checkbox', url: 'URL',
+  };
+  let ctFieldIdx = 0;
+
+  function openCreateTableModal() {
+    ctFieldIdx = 0;
+    document.getElementById('ct-name').value = '';
+    document.getElementById('ct-sort').value = 'seq';
+    document.getElementById('ct-fields-list').innerHTML = '';
+    ctAddField(); // start with one blank row
+    document.getElementById('create-table-modal').classList.add('open');
+    document.getElementById('ct-name').focus();
+  }
+
+  function closeCreateTableModal() {
+    document.getElementById('create-table-modal').classList.remove('open');
+  }
+
+  function ctAddField() {
+    const idx = ctFieldIdx++;
+    const div = document.createElement('div');
+    div.id = `ctf-${idx}`;
+    div.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin-bottom:8px';
+    div.innerHTML = `
+      <input type="text" id="ctf-n-${idx}" placeholder="Field name…"
+        style="flex:1;padding:7px 9px;border:1px solid #e8e8e6;border-radius:5px;font-size:13px;background:#fafaf8">
+      <select id="ctf-t-${idx}" onchange="ctTypeChange(${idx})"
+        style="padding:7px 9px;border:1px solid #e8e8e6;border-radius:5px;font-size:13px;background:#fafaf8">
+        ${Object.entries(CT_TYPE_LABELS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
+      </select>
+      <input type="text" id="ctf-c-${idx}" placeholder="Choices, comma-separated" style="display:none;flex:1;
+        padding:7px 9px;border:1px solid #e8e8e6;border-radius:5px;font-size:13px;background:#fafaf8">
+      <button onclick="document.getElementById('ctf-${idx}').remove()"
+        style="background:none;border:none;cursor:pointer;color:#aeaeb2;font-size:17px;padding:2px 4px;line-height:1">✕</button>
+    `;
+    document.getElementById('ct-fields-list').appendChild(div);
+  }
+
+  function ctTypeChange(idx) {
+    const type = document.getElementById(`ctf-t-${idx}`).value;
+    document.getElementById(`ctf-c-${idx}`).style.display = type === 'singleSelect' ? '' : 'none';
+  }
+
+  async function saveNewTable() {
+    const name = document.getElementById('ct-name').value.trim();
+    if (!name) { alert('Table name is required.'); return; }
+    const sort = document.getElementById('ct-sort').value;
+    const fields = [];
+    document.querySelectorAll('[id^="ctf-"]').forEach(row => {
+      const idx = row.id.split('-')[1];
+      if (isNaN(idx)) return; // skip non-field elements
+      const fName = document.getElementById(`ctf-n-${idx}`)?.value.trim();
+      const fType = document.getElementById(`ctf-t-${idx}`)?.value;
+      if (!fName || !fType) return;
+      const fd = { name: fName, type: fType };
+      if (fType === 'singleSelect') {
+        const raw = document.getElementById(`ctf-c-${idx}`)?.value || '';
+        fd.choices = raw.split(',').map(c => c.trim()).filter(Boolean);
+      }
+      fields.push(fd);
+    });
+    if (!fields.length) { alert('Add at least one field.'); return; }
+
+    const res = await authFetch('/api/tables', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, fields, sort }),
+    });
+    if (res.ok) {
+      window.location.reload(); // sidebar is server-rendered — needs full reload
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert('Error: ' + (err.error || 'Could not create table'));
+    }
+  }
+
+  let _navMenu = null;
+  function openNavMenu(e, tableId, tableName) {
+    if (_navMenu) { _navMenu.remove(); _navMenu = null; }
+    const menu = document.createElement('div');
+    menu.className = 'nav-more-menu';
+    menu.style.top  = e.clientY + 4 + 'px';
+    menu.style.left = e.clientX + 'px';
+    const del = document.createElement('div');
+    del.className = 'nav-more-item';
+    del.textContent = 'Delete table…';
+    del.onclick = () => { menu.remove(); _navMenu = null; deleteTable(tableId, tableName); };
+    menu.appendChild(del);
+    document.body.appendChild(menu);
+    _navMenu = menu;
+    setTimeout(() => document.addEventListener('click', () => { menu.remove(); _navMenu = null; }, { once: true }), 0);
+  }
+
+  async function deleteTable(tableId, tableName) {
+    if (!confirm(`Delete "${tableName}" and ALL its records? This cannot be undone.`)) return;
+    const res = await authFetch(`/api/tables/${tableId}`, { method: 'DELETE' });
+    if (res.ok) {
+      window.location.reload();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error || 'Could not delete table.');
+    }
+  }
+
+  // ── Add Field ──
+  function openAddFieldModal() {
+    document.getElementById('af-name').value = '';
+    document.getElementById('af-type').value = 'text';
+    document.getElementById('af-choices-wrap').style.display = 'none';
+    document.getElementById('af-choices').value = '';
+    document.getElementById('af-error').style.display = 'none';
+    document.getElementById('add-field-modal').classList.add('open');
+  }
+
+  function closeAddFieldModal() {
+    document.getElementById('add-field-modal').classList.remove('open');
+  }
+
+  function afTypeChange() {
+    const t = document.getElementById('af-type').value;
+    document.getElementById('af-choices-wrap').style.display = t === 'singleSelect' ? '' : 'none';
+  }
+
+  async function saveNewField() {
+    const name = document.getElementById('af-name').value.trim();
+    const type = document.getElementById('af-type').value;
+    const errEl = document.getElementById('af-error');
+    errEl.style.display = 'none';
+
+    if (!name) { errEl.textContent = 'Field name is required.'; errEl.style.display = ''; return; }
+
+    const body = { name, type };
+    if (type === 'singleSelect') {
+      const raw = document.getElementById('af-choices').value;
+      body.choices = raw.split(',').map(c => c.trim()).filter(Boolean);
+    }
+
+    const res = await authFetch(`/api/fields/${currentTableId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      closeAddFieldModal();
+      await loadTable(currentTableId); // reload to show new column
+    } else {
+      const err = await res.json().catch(() => ({}));
+      errEl.textContent = err.error || 'Could not add field.';
+      errEl.style.display = '';
+    }
+  }
+
+  // ── Mobile sidebar ──
+  function toggleSidebar() {
+    const open = document.querySelector('.sidebar').classList.toggle('open');
+    document.getElementById('sidebar-overlay').classList.toggle('open', open);
+  }
+  function closeSidebar() {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('open');
+  }
+
+  // ── Init ──
+  initAuth();
+  if (_apiKey) { switchSection('calendar', document.querySelector('.nav-item.active')); }
+</script>
+</body>
+</html>

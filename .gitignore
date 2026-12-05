@@ -1,0 +1,27 @@
+# Secrets - never push these
+.env
+
+# Local database - each person has their own
+backstage.db
+content.db
+
+# Rendered slides and uploads (they live in Cloudinary)
+renders/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Mac
+.DS_Store
+
+# Editor
+.vscode/
+*.swp
+
+# Claude Code: commit shared commands (/draft-week), keep personal settings local
+.claude/settings.local.json

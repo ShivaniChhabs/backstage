@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backstage API Reference</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #1a1a1a;
+      background: #f9f9f9;
+      padding: 0 16px 80px;
+    }
+
+    .page { max-width: 860px; margin: 0 auto; }
+
+    h1 { font-size: 22px; font-weight: 700; margin: 40px 0 6px; }
+    h2 { font-size: 17px; font-weight: 700; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #e0e0e0; }
+    h3 { font-size: 14px; font-weight: 600; margin: 32px 0 8px; }
+    p  { margin: 8px 0; color: #333; }
+
+    .subtitle { color: #666; font-size: 13px; margin-bottom: 32px; }
+
+    /* Method badge */
+    .ep { display: flex; align-items: center; gap: 10px; margin: 32px 0 6px; }
+    .method {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 4px; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .GET    { background: #dbeafe; color: #1d4ed8; }
+    .POST   { background: #dcfce7; color: #166534; }
+    .PATCH  { background: #fef9c3; color: #854d0e; }
+    .DELETE { background: #fee2e2; color: #991b1b; }
+    .path { font-family: "SF Mono", "Fira Code", monospace; font-size: 14px; font-weight: 600; }
+
+    .desc { color: #444; margin: 4px 0 12px; }
+
+    /* Code blocks */
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 6px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "SF Mono", "Fira Code", Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 8px 0 16px;
+    }
+    code { font-family: "SF Mono", "Fira Code", Menlo, monospace; font-size: 12.5px; }
+
+    /* Inline code */
+    p code, li code, td code {
+      background: #f0f0f0;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 12px;
+      color: #c7254e;
+    }
+
+    /* Tables */
+    table { border-collapse: collapse; width: 100%; margin: 10px 0 18px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #888; padding: 6px 10px; border-bottom: 2px solid #e0e0e0; }
+    td { padding: 7px 10px; border-bottom: 1px solid #ebebeb; vertical-align: top; font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Gotchas */
+    .gotcha {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 12px 16px;
+      margin: 12px 0;
+      border-radius: 0 6px 6px 0;
+    }
+    .gotcha strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .gotcha p { margin: 0; color: #555; font-size: 13px; }
+
+    /* Auth note */
+    .auth-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin: 12px 0;
+      font-size: 13px;
+      color: #1e40af;
+    }
+
+    /* Section label above curl */
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #999; margin: 12px 0 4px; }
+
+    /* TOC */
+    .toc { column-count: 2; column-gap: 32px; margin: 12px 0 32px; }
+    .toc a { display: block; font-size: 13px; color: #2563eb; text-decoration: none; padding: 2px 0; }
+    .toc a:hover { text-decoration: underline; }
+
+    hr { border: none; border-top: 1px solid #e0e0e0; margin: 48px 0; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Backstage — API Reference</h1>
+  <p class="subtitle"><code>$BASE</code> below = <code>http://127.0.0.1:5000</code> locally (production URL set in Phase 6) &nbsp;·&nbsp; All responses are JSON</p>
+
+  <!-- ── Auth ─────────────────────────────────────────────────────────────── -->
+  <h2 id="auth">Authentication</h2>
+
+  <div class="auth-note">
+    Every endpoint except <code>GET /</code> and <code>GET /docs</code> requires an API key.
+    Pass it as a header <strong>or</strong> a query param — both work identically.
+  </div>
+
+  <table>
+    <thead><tr><th>Method</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Header</td><td><code>X-API-Key: YOUR_KEY</code></td></tr>
+      <tr><td>Query param</td><td><code>?key=YOUR_KEY</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>Missing or invalid key → <code>401 {"error": "Unauthorized"}</code></p>
+  <p><code>API_KEYS</code> env var not set on server → <code>500 {"error": "Server misconfiguration: API_KEYS not set"}</code></p>
+
+  <!-- ── Table IDs ──────────────────────────────────────────────────────── -->
+  <h2 id="tables-ref">Table IDs</h2>
+
+  <table>
+    <thead><tr><th>Table Name</th><th>table_id</th><th>Sort</th></tr></thead>
+    <tbody>
+      <tr><td colspan="3"><em>Backstage's tables (posts, needs, colors, formulas, facts, tips, assets, series) are defined in Phase 1.</em></td></tr>
+    </tbody>
+  </table>
+
+  <p>Extra tables are created via <code>POST /api/tables</code> and get auto-generated IDs like <code>tblDyn&lt;10hex&gt;</code>. Use <code>GET /api/tables</code> to discover their current IDs.</p>
+
+  <!-- ── Endpoints ──────────────────────────────────────────────────────── -->
+  <h2 id="endpoints">Endpoints</h2>
+
+  <!-- ── db-status ── -->
+  <div class="ep"><span class="method GET">GET</span><span class="path">/api/db-status</span></div>
+  <p class="desc">Returns record count per table. Lightweight — good for auth testing too.</p>
+
+  <div class="label">Response</div>
+  <pre>{
+  "counts": {
+    "Posts": 5,
+    "Colors": 15
+  },
+  "total": 20,
+  "ready": true
+}</pre>
+
+  <div class="label">curl</div>
+  <pre>curl $BASE/api/db-status \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── GET /api/tables ── -->
+  <div class="ep"><span class="method GET">GET</span><span class="path">/api/tables</span></div>
+  <p class="desc">Lists all tables (hardcoded + any dynamically created ones).</p>
+
+  <div class="label">Response</div>
+  <pre>[
+  { "name": "Posts",  "id": "posts" },
+  { "name": "Colors", "id": "colors" }
+]</pre>
+
+  <div class="label">curl</div>
+  <pre>curl $BASE/api/tables \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── POST /api/tables ── -->
+  <div class="ep"><span class="method POST">POST</span><span class="path">/api/tables</span></div>
+  <p class="desc">Creates a new dynamic table. Config is persisted to the database — survives server restarts.</p>
+
+  <div class="label">Request body</div>
+  <pre>{
+  "name":  "Ideas",
+  "sort":  "date",
+  "fields": [
+    { "name": "post_date", "type": "date" },
+    { "name": "Caption",   "type": "longtext" },
+    { "name": "status",    "type": "singleSelect", "choices": ["Draft", "Posted"] },
+    { "name": "Approved",  "type": "checkbox" }
+  ]
+}</pre>
+
+  <table>
+    <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>string</td><td>yes</td><td>Must be unique (case-insensitive)</td></tr>
+      <tr><td><code>sort</code></td><td><code>"date"</code> | <code>"seq"</code></td><td>no</td><td>Defaults to <code>"seq"</code></td></tr>
+      <tr><td><code>fields</code></td><td>array</td><td>yes</td><td>At least one field required</td></tr>
+      <tr><td><code>fields[].type</code></td><td>string</td><td>yes</td><td><code>text</code>, <code>longtext</code>, <code>number</code>, <code>date</code>, <code>singleSelect</code>, <code>checkbox</code>, <code>url</code></td></tr>
+      <tr><td><code>fields[].choices</code></td><td>string[]</td><td>only for singleSelect</td><td>List of valid options</td></tr>
+    </tbody>
+  </table>
+
+  <div class="label">Response (201)</div>
+  <pre>{ "ok": true, "id": "tblDynAbc123", "name": "Ideas" }</pre>
+
+  <div class="label">curl</div>
+  <pre>curl -X POST $BASE/api/tables \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Ideas",
+    "sort": "date",
+    "fields": [
+      { "name": "post_date", "type": "date" },
+      { "name": "Caption",   "type": "longtext" },
+      { "name": "status",    "type": "singleSelect", "choices": ["Draft","Posted"] }
+    ]
+  }'</pre>
+
+
+  <!-- ── PATCH /api/tables/:id ── -->
+  <div class="ep"><span class="method PATCH">PATCH</span><span class="path">/api/tables/:table_id</span></div>
+  <p class="desc">Updates a dynamic table's name, sort order, or field definitions. Only works on dynamic tables (<code>tblDyn...</code>). All fields are optional — send only what you want to change.</p>
+
+  <div class="label">Request body</div>
+  <pre>{
+  "name":   "New Table Name",          // optional — renames the table
+  "sort":   "date",                    // optional — "date" or "seq"
+  "fields": [                          // optional — replaces entire field list
+    { "name": "Idea",   "type": "longtext" },
+    { "name": "status", "type": "singleSelect", "choices": ["Draft", "Posted"] }
+  ]
+}</pre>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true }</pre>
+
+  <div class="label">curl — rename only</div>
+  <pre>curl -X PATCH $BASE/api/tables/tblDynAbc123 \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Idea Backlog"}'</pre>
+
+
+  <!-- ── DELETE /api/tables/:id ── -->
+  <div class="ep"><span class="method DELETE">DELETE</span><span class="path">/api/tables/:table_id</span></div>
+  <p class="desc">Permanently deletes a dynamic table and all its records. Only works on tables created via <code>POST /api/tables</code> — core tables are protected.</p>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true }</pre>
+
+  <p>Returns <code>400</code> if <code>table_id</code> is a hardcoded table.</p>
+
+  <div class="label">curl</div>
+  <pre>curl -X DELETE $BASE/api/tables/tblDynAbc123 \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── GET /api/schema/:table_id ── -->
+  <div class="ep"><span class="method GET">GET</span><span class="path">/api/schema/:table_id</span></div>
+  <p class="desc">Returns the field schema for a table — which fields are dropdowns or checkboxes, and their valid options.</p>
+
+  <div class="label">Response</div>
+  <pre>{
+  "status": {
+    "type": "singleSelect",
+    "choices": ["Draft", "Needs you", "Approved", "Posted", "Unused"]
+  },
+  "__knownFields__": ["title", "series", "post_date", "status", "caption"],
+  "__textareaFields__": []
+}</pre>
+
+  <p>The <code>__knownFields__</code> and <code>__textareaFields__</code> keys are internal hints for the frontend UI — ignore them in scripts. Fields not listed in the schema (plain text, numbers, dates) are unconstrained.</p>
+
+  <div class="label">curl</div>
+  <pre>curl $BASE/api/schema/posts \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── GET /api/records/:table_id ── -->
+  <div class="ep"><span class="method GET">GET</span><span class="path">/api/records/:table_id</span></div>
+  <p class="desc">Returns all records in the table as a flat JSON array. Records are pre-sorted: date-sorted tables sort by their date field ascending; the rest sort by <code>Seq</code>.</p>
+
+  <h3>Optional query-param filtering</h3>
+  <p>Any field name can be used as a query param for basic equality filtering. Multiple params are ANDed together.</p>
+  <pre># Posts where status = "Draft"
+GET /api/records/posts?status=Draft
+
+# Colors that are verified
+GET /api/records/colors?verified=true</pre>
+  <p>String comparisons are case-insensitive. Boolean strings <code>"true"</code>/<code>"false"</code> are coerced to actual booleans.</p>
+
+  <div class="label">Response</div>
+  <pre>[
+  {
+    "_id": "recAbC1234567890",
+    "title": "The Olive Formula",
+    "series": "Color Formula",
+    "post_date": "2026-12-07",
+    "status": "Draft",
+    "app_slide": true
+  },
+  ...
+]</pre>
+
+  <div class="label">curl</div>
+  <pre>curl "$BASE/api/records/posts" \
+  -H "X-API-Key: YOUR_KEY"
+
+# With filter
+curl "$BASE/api/records/posts?status=Draft" \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── GET /api/records/:table_id/:record_id ── -->
+  <div class="ep"><span class="method GET">GET</span><span class="path">/api/records/:table_id/:record_id</span></div>
+  <p class="desc">Fetches a single record by ID without pulling the full table.</p>
+
+  <div class="label">Response</div>
+  <pre>{
+  "_id": "recAbC1234567890",
+  "title": "The Olive Formula",
+  "status": "Draft"
+}</pre>
+
+  <p>Returns <code>404 {"error": "Record not found"}</code> if the ID doesn't exist in that table.</p>
+
+  <div class="label">curl</div>
+  <pre>curl $BASE/api/records/posts/recAbC1234567890 \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── POST /api/records/:table_id (simple create) ── -->
+  <div class="ep"><span class="method POST">POST</span><span class="path">/api/records/:table_id</span></div>
+  <p class="desc">Creates a new record. Send fields directly as a flat JSON object (no wrapping <code>"fields"</code> key). See <code>POST /api/create/:table_id</code> for the wrapped format.</p>
+
+  <div class="label">Request body</div>
+  <pre>{
+  "title": "The Olive Formula",
+  "status": "Draft",
+  "post_date": "2026-12-07"
+}</pre>
+
+  <div class="label">Response (201)</div>
+  <pre>{ "ok": true, "id": "recXyZ9876543210" }</pre>
+
+  <div class="label">curl</div>
+  <pre>curl -X POST $BASE/api/records/posts \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "The Olive Formula", "status": "Draft", "post_date": "2026-12-07"}'</pre>
+
+
+  <!-- ── POST /api/create/:table_id (wrapped create) ── -->
+  <div class="ep"><span class="method POST">POST</span><span class="path">/api/create/:table_id</span></div>
+  <p class="desc">Wrapped create. Takes fields under a <code>"fields"</code> key and returns the full record (not just the ID).</p>
+
+  <div class="label">Request body</div>
+  <pre>{
+  "fields": {
+    "title": "The Olive Formula",
+    "status": "Draft",
+    "post_date": "2026-12-07"
+  }
+}</pre>
+
+  <div class="label">Response (201)</div>
+  <pre>{
+  "_id": "recXyZ9876543210",
+  "title": "The Olive Formula",
+  "status": "Draft",
+  "post_date": "2026-12-07"
+}</pre>
+
+  <div class="label">curl</div>
+  <pre>curl -X POST $BASE/api/create/posts \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"fields": {"title": "The Olive Formula", "status": "Draft"}}'</pre>
+
+
+  <!-- ── PATCH /api/update ── -->
+  <div class="ep"><span class="method PATCH">PATCH</span><span class="path">/api/update/:table_id/:record_id</span></div>
+  <p class="desc">Updates one or more fields on an existing record. Two body formats are supported.</p>
+
+  <h3>Format 1 — Single field</h3>
+  <pre>{
+  "field": "status",
+  "value": "Posted"
+}</pre>
+
+  <h3>Format 2 — Multiple fields (one round trip)</h3>
+  <pre>{
+  "fields": {
+    "status": "Posted",
+    "post_date": "2026-12-07",
+    "app_slide": true
+  }
+}</pre>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true }</pre>
+
+  <p>Returns <code>400</code> if a field name is unknown for the table, or a value fails validation (e.g. invalid singleSelect option).</p>
+  <p>Returns <code>404</code> if <code>record_id</code> doesn't exist in the table.</p>
+  <p>To clear a field, pass <code>null</code> as the value. Clearing is always valid, even for unknown field names.</p>
+
+  <div class="label">curl — single field</div>
+  <pre>curl -X PATCH $BASE/api/update/posts/recAbC1234567890 \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"field": "status", "value": "Posted"}'</pre>
+
+  <div class="label">curl — multiple fields</div>
+  <pre>curl -X PATCH $BASE/api/update/posts/recAbC1234567890 \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"fields": {"status": "Posted", "post_date": "2026-12-07", "app_slide": true}}'</pre>
+
+
+  <!-- ── DELETE record ── -->
+  <div class="ep"><span class="method DELETE">DELETE</span><span class="path">/api/records/:table_id/:record_id</span></div>
+  <p class="desc">Permanently deletes a record. Cannot be undone.</p>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true }</pre>
+
+  <p>Returns <code>404</code> if the record doesn't exist.</p>
+
+  <div class="label">curl</div>
+  <pre>curl -X DELETE $BASE/api/records/posts/recAbC1234567890 \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── DELETE field ── -->
+  <div class="ep"><span class="method DELETE">DELETE</span><span class="path">/api/fields/:table_id/:field_name</span></div>
+  <p class="desc">Removes a field from every record in the table. Use this to clean up garbage columns. The field name goes in the URL path — URL-encode spaces and special characters.</p>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true, "modified": 7 }</pre>
+
+  <p><code>modified</code> is the count of records that actually contained the field. Returns <code>0</code> if the field was never written — not an error.</p>
+
+  <div class="label">curl</div>
+  <pre>curl -X DELETE "$BASE/api/fields/posts/Old%20Column" \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── POST field (add field to dynamic table) ── -->
+  <div class="ep"><span class="method POST">POST</span><span class="path">/api/fields/:table_id</span></div>
+  <p class="desc">Appends a single new field to an existing table's schema. Works on both dynamic tables and hardcoded tables (hardcoded tables update in-memory for the session — changes persist until the next deploy). Use this instead of deleting and recreating a table when you forget a field.</p>
+
+  <div class="label">Request body</div>
+  <pre>// Plain text / number / date / url
+{ "name": "Seq", "type": "number" }
+
+// Single-select dropdown
+{ "name": "status", "type": "singleSelect", "choices": ["Draft", "Posted", "Unused"] }
+
+// Checkbox
+{ "name": "Approved", "type": "checkbox" }
+
+// Long text (textarea in UI)
+{ "name": "Script", "type": "longtext" }</pre>
+
+  <div class="label">Valid types</div>
+  <pre>text · longtext · number · date · singleSelect · checkbox · url</pre>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true }</pre>
+
+  <p>Returns <code>400</code> if the field already exists or the type is invalid.</p>
+
+  <div class="label">curl</div>
+  <pre>curl -X POST $BASE/api/fields/tblDynAbc123 \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Seq", "type": "number"}'</pre>
+
+
+  <!-- ── GET settings ── -->
+  <div class="ep"><span class="method GET">GET</span><span class="path">/api/settings/:key</span></div>
+  <p class="desc">Reads a persistent key-value setting (stored server-side, shared across all clients).</p>
+
+  <div class="label">Response</div>
+  <pre>{ "value": "recAbC1234567890" }
+
+// If the key has never been set:
+{ "value": null }</pre>
+
+  <div class="label">curl</div>
+  <pre>curl $BASE/api/settings/pinned_post_id \
+  -H "X-API-Key: YOUR_KEY"</pre>
+
+
+  <!-- ── POST settings ── -->
+  <div class="ep"><span class="method POST">POST</span><span class="path">/api/settings/:key</span></div>
+  <p class="desc">Writes a persistent key-value setting. Overwrites any existing value for that key.</p>
+
+  <div class="label">Request body</div>
+  <pre>{ "value": "recAbC1234567890" }</pre>
+
+  <div class="label">Response</div>
+  <pre>{ "ok": true }</pre>
+
+  <div class="label">curl</div>
+  <pre>curl -X POST $BASE/api/settings/pinned_post_id \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"value": "recAbC1234567890"}'</pre>
+
+
+  <!-- ── Gotchas ─────────────────────────────────────────────────────────── -->
+  <hr />
+  <h2 id="gotchas">Gotchas / Known Limitations</h2>
+  <p style="margin-bottom:16px; color:#555;">Non-obvious behaviours that will burn you if you don't know them.</p>
+
+  <div class="gotcha">
+    <strong>Record ID is <code>_id</code>, not <code>id</code></strong>
+    <p>Every record has an <code>_id</code> field at the top level. There is no <code>id</code> field. All fields (including <code>_id</code>) are flat — there is no nested <code>"fields"</code> wrapper. Records are never wrapped as <code>{ "id": ..., "fields": { ... } }</code>.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>PATCH accepts both single-field and multi-field formats — use multi-field to save round trips</strong>
+    <p>Use <code>{"field": "...", "value": ...}</code> for a single update, or <code>{"fields": {"F1": v1, "F2": v2}}</code> to update several fields in one request. If you use the single-field format in a loop you'll make N round trips — use the multi-field format instead.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>Unknown field name on PATCH returns 400 (not silent)</strong>
+    <p>If you PATCH with a field name that isn't in the table's known field list, you get <code>400 {"error": "Unknown field 'XYZ' — not a valid field for this table"}</code>. The field is NOT silently ignored and NOT written. This is intentional. Exception: passing <code>null</code> as the value is always allowed even for unknown fields (used to clear stale data).</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>Basic query-param filtering exists, but no complex filtering</strong>
+    <p><code>GET /api/records/:table_id?status=Draft</code> does server-side equality filtering. What's NOT supported: range queries, OR conditions, formula strings, full-text search. For anything beyond simple equality matches, fetch the full table and filter client-side.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>Attachment / image fields take <code>[{"url": "..."}]</code> format</strong>
+    <p>Generic image fields store arrays of attachment objects (Post slides use their own <code>slides</code> format, defined in Phase 1). Both on CREATE and PATCH, pass an array: <code>[{"url": "https://..."}]</code>. Passing a plain string will store a string, which the frontend won't render as an image.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>singleSelect values are validated — typos return 400</strong>
+    <p>If a field is a <code>singleSelect</code> type (e.g. <code>status</code>, <code>series</code>), the value must exactly match one of the configured choices. Check <code>GET /api/schema/:table_id</code> for the valid options. Passing <code>null</code> clears the field.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>Two CREATE endpoints with different shapes</strong>
+    <p><code>POST /api/records/:table_id</code> takes a flat field object and returns <code>{"ok": true, "id": "rec..."}</code>.
+    <code>POST /api/create/:table_id</code> wraps fields under <code>"fields"</code> and returns the full record. Pick one and stick with it — don't mix them in the same script.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>Hardcoded tables cannot be deleted via the API</strong>
+    <p>Core tables (defined in <code>app.py</code>) are protected. <code>DELETE /api/tables/:table_id</code> only works on dynamic tables (IDs starting with <code>tblDyn</code>). Attempting to delete a hardcoded table returns <code>400</code>.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>No undo — deletes are permanent</strong>
+    <p>Deleting a record (<code>DELETE /api/records/...</code>), a field (<code>DELETE /api/fields/...</code>), or a dynamic table (<code>DELETE /api/tables/...</code>) has no soft-delete or recycle bin. There is no recovery path.</p>
+  </div>
+
+  <div class="gotcha">
+    <strong>Vercel serverless cold starts</strong>
+    <p>The app runs on Vercel serverless functions. After a period of inactivity, the first request triggers a cold start (typically 1–3 seconds). Dynamic table configs are re-loaded from the database on every cold start, so they survive deployments.</p>
+  </div>
+
+</div>
+</body>
+</html>

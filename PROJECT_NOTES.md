@@ -1,0 +1,70 @@
+# Backstage: Project Notes
+
+Brief: `~/Desktop/Closet App/Backstage-kickoff/BACKSTAGE_BRIEF.md`
+Design references: `~/Desktop/Closet App/Backstage-kickoff/design-references/`
+Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
+
+---
+
+## Phases
+
+| Phase | Goal | Status |
+|---|---|---|
+| 0 | Copy Airtable Dupe, strip Meridian, local git repo | ✅ Done 2026-12-05 |
+| 1 | Data model (8 tables), per-user keys + `updated_by`, server-side rules, seed script | 🔜 Next |
+| 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | 🔜 |
+| 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | 🔜 |
+| 4 | Content Bible drafts in `content-bible/` | 🔜 (independent of 1–3) |
+| 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | 🔜 |
+| 6 | GitHub repo, Neon, Cloudinary, Vercel, keys (each step needs Shivani's OK) | 🔜 |
+
+No accounts are needed before Phase 6, except Cloudinary for upload testing (ask first).
+
+---
+
+## Decisions (2026-12-05)
+
+- **House style is the scrapbook style** (`Scrap-*` references + Brand Kit). The flat `W1-*` mockups (paper #F6F2EA, muted #6E665C) are superseded; Friday Play Theme gets redrawn in scrapbook style.
+- **Layout rules beat the mockups** where they disagree: one handwritten note per slide (Scrap-Olive-1 and Scrap-Breton-1 have two), only photos and stickies tilt and only 1–2° (the 1858 stamp is at 4°), ratio labels always name the color (Scrap-Olive-1 says just "10").
+- **Chocolate** (Aqua Splash formula) has no hex in the seed list → seed a Needs row, don't invent one.
+- Placeholders `@[YOUR HANDLE]` → `@dressrehearsal.app`, `[APP NAME]` → Dress Rehearsal.
+- **Rendering is local**, not on Vercel (Playwright too big for serverless). Web app only displays image URLs.
+- **SSL verification on** for Neon via `certifi` (Airtable Dupe used `CERT_NONE`). Confirm against the real Neon project in Phase 6.
+
+- **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
+- **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 0 log (2026-12-05)
+
+Copied: `app.py`, `db.py`, `templates/index.html`, `templates/docs.html`, `requirements.txt`, `vercel.json`, `Procfile`, `start.sh`, `start.bat`, `.gitignore`.
+
+Not copied: `.env`, `content.db`, `.git`, `.claude/`, `IG_media/`, CSV/JSON exports, `import_*.py`, `fix_instagram_import.py`, `create_calendar_entries.py`, `sync_from_prod.py`, old README/PROJECT_NOTES.
+
+Removed:
+- `/api/import` route, `pyairtable` dependency, the import banner and its JS.
+- Meridian core tables (Philosophy, World, Clarity & Education, Content Calendar, Threads, Journal) and their table IDs. `CORE_TABLE_IDS` and `_CORE_TABLE_SEEDS` are empty until Phase 1.
+- Cross-table Status sync (Calendar ↔ source tables) in `db.py`. Backstage has one Posts table.
+- Journal feature (modal, calendar strip, CSS, JS).
+- Meridian field lists, table defaults, promote-to-table map, `drinkmeridian` handle, Meridian copy in `docs.html` (table IDs, Instagram import scripts, feed architecture).
+
+Changed:
+- Branding → Backstage / Dress Rehearsal; views renamed Calendar and Grid preview.
+- Calendar and Grid preview read a single `Posts` table (`post_date`, `title`, `status`, `slides[].image_url`). They show empty until Phase 1 creates it; Phase 2 rebuilds both.
+- Status colors for Backstage values: Draft · Needs you · Approved · Posted · Unused, plus Needs Open · Done.
+- `slides` cell renders `[{template, content, image_url}]`.
+- Local DB file `content.db` → `backstage.db`.
+- `.gitignore` now commits `.claude/commands/` (for `/draft-week`) and ignores only `.claude/settings.local.json`; also ignores `renders/`.
+- Added `.env.example`, `certifi`.
+- Fixed (pre-existing bug): opening a table from Grid preview left the grid visible underneath; `selectTable()` now hides the feed section.
+
+Still Meridian-shaped, to replace in Phase 1–2: the generic image-attachment and video-URL cell renderers in `renderCell()` (harmless, unused by Backstage fields), the "Ideas" promote button (only shows on a table named Ideas).
+
+---
+
+## Known issues / gotchas
+
+See the Gotchas section in `README.md`. Additions specific to Backstage:
+- `API_KEYS` unset → every API call returns 500 (fail closed). Set it in `.env` before first run.
+- macOS AirPlay Receiver can hold port 5000; use `PORT=5050`.
