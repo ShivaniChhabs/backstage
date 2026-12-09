@@ -53,7 +53,9 @@ Also: `backstage.py` (tables + content rules), `seed.py` (brief's seed data, saf
 
 `slides/` holds the slide templates and renderer.
 
-Coming in later phases: `content-bible/`, `.claude/commands/draft-week.md`.
+`content-bible/` holds the content rules `/draft-week` follows.
+
+Coming in later phases:, `.claude/commands/draft-week.md`.
 
 ## Running locally
 

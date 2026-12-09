@@ -14,7 +14,7 @@ Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
 | 1 | Data model (8 tables), per-user keys + `updated_by`, server-side rules, seed script | ✅ Done 2026-12-05 |
 | 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | ✅ Done 2026-12-05 |
 | 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | ✅ Done 2026-12-08 |
-| 4 | Content Bible drafts in `content-bible/` | 🔜 (independent of 1–3) |
+| 4 | Content Bible drafts in `content-bible/` | ✅ Drafted 2026-12-08, Shivani reviewing |
 | 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | 🔜 |
 | 6 | GitHub repo, Neon, Cloudinary, Vercel, keys (each step needs Shivani's OK) | 🔜 |
 
@@ -34,6 +34,15 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
 - **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
 - **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 4 log (2026-12-08)
+
+- `content-bible/`: README, voice, captions, series, visual-playbook, facts-and-tips, ai-phrase-banlist. Written from the brief and the approved mockup copy; no other writing samples in Shivani's voice exist in the project, so lines marked *(assumption)* need her call.
+- Assumptions to confirm: the app slide alternates by post across weeks (Mon/Wed/Fri, then Tue/Thu); American spelling; the voice never pushes buying; jokes in approved mockups count as approved.
+- Influence Code and Outfit Repeater examples are structure only: there are no verified tips yet to make their claims from.
+- Found for Phase 5: `~/Desktop/Closet App/Nature Photos` (33 photos), `Post Photos` (2), `Brand` (icon, mark, profile picture). `Handwriting/` is empty. None are in Backstage as Assets yet.
 
 ---
 
