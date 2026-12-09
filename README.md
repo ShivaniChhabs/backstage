@@ -42,6 +42,7 @@ Backstage/
 │   └── backstage.css
 ├── requirements.txt
 ├── vercel.json         # Routes everything to app.py
+├── copy_to_cloud.py    # One-off: local DB + uploads → Neon + Cloudinary
 ├── Procfile            # For non-Vercel hosts
 ├── start.sh / start.bat
 ├── .env.example        # Copy to .env
@@ -99,6 +100,17 @@ Open Claude Code **in this folder** (`cd Backstage && claude`), start Backstage,
 It reads `content-bible/`, plans the week (`slides.week plan`), checks the verified library (`slides.week library`), writes each post to `drafts/<date>.json`, checks and renders it, and only then creates it as a Draft with its Needs. A day that can't be drafted honestly (no verified tips, no runway looks) becomes a stub post with Needs saying what's missing. The command is `.claude/commands/draft-week.md`; the tools are in `slides/week.py`.
 
 Run the tests with `.venv/bin/python -m unittest discover tests` (the week tests need the render venv).
+
+## Moving the local Backstage to production
+
+After Neon and Cloudinary exist, copy everything you built locally (library, drafts, Needs, photos):
+
+```
+DATABASE_URL='<neon url>' CLOUDINARY_URL='<cloudinary url>' .venv/bin/python copy_to_cloud.py           # dry run
+DATABASE_URL='<neon url>' CLOUDINARY_URL='<cloudinary url>' .venv/bin/python copy_to_cloud.py --apply
+```
+
+Record ids stay the same, and local photo links (`127.0.0.1:5050/uploads/…`) are uploaded to Cloudinary and rewritten. It refuses a non-empty database unless `--merge`.
 
 ## Environment variables
 
