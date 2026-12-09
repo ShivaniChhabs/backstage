@@ -67,8 +67,8 @@ SERIES = [
      "Two looks as notebook-paper breakdown cards plus a croquis template. "
      "Official photos only linked in the caption, never reposted."),
     ("Style Influence Code", "Thu", "influence", "Silhouette, fabrics, key pieces. Go subtle."),
-    ("Play Theme", "Fri", "play", "Alternates weekly with Outfit Repeater."),
-    ("Outfit Repeater", "Fri", "repeater", "Closet rescue. Alternates weekly with Play Theme."),
+    ("Weekly Challenge", "Fri", "play", "Alternates weekly with Outfit Repeater."),
+    ("Outfit Repeater", "Fri", "repeater", "Closet rescue. Alternates weekly with Weekly Challenge."),
     ("Color of the Year", "Annual", "coty", "Early December, when Pantone announces."),
 ]
 

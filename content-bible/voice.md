@@ -42,5 +42,5 @@ From the approved mockups:
 
 - "Getting dressed", "your closet", "what you already own". *(assumption: the app's job is using what you own, so we never push buying.)*
 - Fabric and color names exactly as in the Colors table: "Olive", not "olive green"; "Cognac", not "tan".
-- No theater language anywhere: not tickets, curtains, "rehearsing", "opening night", "costume change", "spotlight". The name Dress Rehearsal stays; the voice is about getting dressed.
+- No theater language anywhere: not tickets, curtains, "rehearsing", "opening night", "costume change", "spotlight". The voice is about getting dressed.
 - British or American spelling? *(assumption: American, "color". Mockups use "jumper" from the Stella show notes; keep brand terms as the brand writes them.)*

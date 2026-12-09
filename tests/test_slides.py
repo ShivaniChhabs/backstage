@@ -78,7 +78,7 @@ class TestBuild(unittest.TestCase):
             with self.subTest(text):
                 with self.assertRaises(SlideError):
                     build("formula-cover", dict(COVER, intro=text), self.lib)
-        build("formula-cover", dict(COVER, intro="Dress Rehearsal finds it"), self.lib)
+        build("formula-cover", dict(COVER, intro="What Should I Wear finds it"), self.lib)
 
     def test_shape_and_escaping(self):
         self.bad("nope", {}, "Unknown template")

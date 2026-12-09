@@ -1,6 +1,6 @@
 # Backstage
 
-The content tool for **Dress Rehearsal** (Instagram @dressrehearsal.app). It holds the content libraries (colors, formulas, facts, tips, assets), plans posts on a weekly series calendar, renders carousel slides in the brand style, and queues anything that needs a founder's input. A Claude Code command (`/draft-week`) drafts posts into it. Posting is manual.
+The content tool for **What Should I Wear** (Instagram @whatshouldiwear.app). It holds the content libraries (colors, formulas, facts, tips, assets), plans posts on a weekly series calendar, renders carousel slides in the brand style, and queues anything that needs a founder's input. A Claude Code command (`/draft-week`) drafts posts into it. Posting is manual.
 
 Forked from Meridian's Airtable Dupe (Flask + one-file HTML frontend + JSON records). See `PROJECT_NOTES.md` for the build phases and decisions.
 

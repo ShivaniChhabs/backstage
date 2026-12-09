@@ -37,7 +37,7 @@ TEMPLATES = {
     "runway-steal":    ("rows.html", "", ["title", "rows"]),
     "influence-cover": ("cover.html", "Style influence code", ["title", "intro", "photo"]),
     "influence-code":  ("rows.html", "", ["title", "rows"]),
-    "play-cover":      ("play-cover.html", "Play mode, this week", ["title", "rules", "photo"]),
+    "play-cover":      ("play-cover.html", "Weekly challenge", ["title", "rules", "photo"]),
     "play-levels":     ("rows.html", "", ["title", "rows"]),
     "repeater-cover":  ("cover.html", "Outfit repeater", ["title", "intro", "photo"]),
     "repeater-ways":   ("rows.html", "", ["title", "rows"]),

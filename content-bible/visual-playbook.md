@@ -7,7 +7,7 @@ Reference files: `Backstage-kickoff/design-references/` (Brand-Kit and the Scrap
 ## Format
 
 - 1080 × 1350 px (4:5 portrait). Keep everything 80 px from the edges; nothing within 40 px.
-- Footer on every slide: a short line on the left ("Swipe for the fabrics"), `@dressrehearsal.app` on the right.
+- Footer on every slide: a short line on the left ("Swipe for the fabrics"), `@whatshouldiwear.app` on the right.
 
 ## Tokens
 

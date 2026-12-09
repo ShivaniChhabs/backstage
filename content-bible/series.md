@@ -10,7 +10,7 @@ Five posts a week, Monday to Friday, plus Color of the Year once a year. Each se
 | Tue | Style or Color History | `history-cover`, `history-facts`, (`app-tag`) |
 | Wed | Runway Reference | `runway-looks`, `runway-steal`, (`app-tag`) |
 | Thu | Style Influence Code | `influence-cover`, `influence-code`, (`app-tag`) |
-| Fri | Play Theme *or* Outfit Repeater, alternating weekly | `play-cover`, `play-levels` / `repeater-cover`, `repeater-ways`, (`app-tag`) |
+| Fri | Weekly Challenge *or* Outfit Repeater, alternating weekly | `play-cover`, `play-levels` / `repeater-cover`, `repeater-ways`, (`app-tag`) |
 | Early Dec | Color of the Year | `coty-cover`, then a formula built on the color, (`app-tag`) |
 
 ---
@@ -53,9 +53,9 @@ A style influence (70s, French minimal, prep, workwear) reduced to its code: sil
 
 **Example (no approved mockup yet; copy needs Shivani).** "The French minimal code": silhouette, fabrics, key pieces, go subtle, with colors from Breton navy, Ecru and Camel. Each row's claim needs a verified tip before this can run.
 
-## Fri: Play Theme (alternate weeks)
+## Fri: Weekly Challenge (alternate weeks)
 
-A scenario from the app's Play mode, with house rules that make it funny, then three difficulty levels.
+A weekly challenge scenario, with house rules that make it funny, then three difficulty levels.
 
 **Example (approved mockup, to be redrawn in scrapbook style): The office holiday party.** House rules: "HR is in attendance." "Your manager's spouse is also in attendance." "Sequins allowed, in moderation." Easy: velvet blazer, black trousers, loafers. Medium: satin midi skirt, fine merino knit, kitten heel. Hard: sequin top under a blazer, buttoned once. Fabric tip: velvet and satin read festive on their own.
 

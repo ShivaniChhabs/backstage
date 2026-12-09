@@ -27,7 +27,7 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **House style is the scrapbook style** (`Scrap-*` references + Brand Kit). The flat `W1-*` mockups (paper #F6F2EA, muted #6E665C) are superseded; Friday Play Theme gets redrawn in scrapbook style.
 - **Layout rules beat the mockups** where they disagree: one handwritten note per slide (Scrap-Olive-1 and Scrap-Breton-1 have two), only photos and stickies tilt and only 1–2° (the 1858 stamp is at 4°), ratio labels always name the color (Scrap-Olive-1 says just "10").
 - **Chocolate** (Aqua Splash formula) has no hex in the seed list → seed a Needs row, don't invent one.
-- Placeholders `@[YOUR HANDLE]` → `@dressrehearsal.app`, `[APP NAME]` → Dress Rehearsal.
+- Placeholders `@[YOUR HANDLE]` → `@whatshouldiwear.app`, `[APP NAME]` → What Should I Wear.
 - **Rendering is local**, not on Vercel (Playwright too big for serverless). Web app only displays image URLs.
 - **SSL verification on** for Neon via `certifi` (Airtable Dupe used `CERT_NONE`). Confirm against the real Neon project in Phase 6.
 
@@ -98,7 +98,7 @@ Removed:
 - Meridian field lists, table defaults, promote-to-table map, `drinkmeridian` handle, Meridian copy in `docs.html` (table IDs, Instagram import scripts, feed architecture).
 
 Changed:
-- Branding → Backstage / Dress Rehearsal; views renamed Calendar and Grid preview.
+- Branding → Backstage / What Should I Wear; views renamed Calendar and Grid preview.
 - Calendar and Grid preview read a single `Posts` table (`post_date`, `title`, `status`, `slides[].image_url`). They show empty until Phase 1 creates it; Phase 2 rebuilds both.
 - Status colors for Backstage values: Draft · Needs you · Approved · Posted · Unused, plus Needs Open · Done.
 - `slides` cell renders `[{template, content, image_url}]`.

@@ -17,7 +17,7 @@ from datetime import date
 POST_STATUSES = ["Draft", "Needs you", "Approved", "Posted", "Unused"]
 SERIES_NAMES = [
     "Color Formula", "Style or Color History", "Runway Reference",
-    "Style Influence Code", "Play Theme", "Outfit Repeater", "Color of the Year",
+    "Style Influence Code", "Weekly Challenge", "Outfit Repeater", "Color of the Year",
 ]
 NEED_TYPES = ["Handwriting", "Photo approval", "Joke approval", "Fact check", "Other"]
 NEED_STATUSES = ["Open", "Done"]

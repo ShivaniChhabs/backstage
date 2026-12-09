@@ -223,7 +223,7 @@ async function loadFeed() {
     <div class="bs-phone">
       <div class="bs-phone-head">
         <div class="bs-avatar">DR</div>
-        <div><div style="font-weight:700">dressrehearsal.app</div>
+        <div><div style="font-weight:700">whatshouldiwear.app</div>
              <div class="bs-muted">${posted} posted · ${posts.length - posted} approved, not yet posted</div></div>
       </div>
       <div class="bs-grid">${posts.map(p => `

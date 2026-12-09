@@ -12,13 +12,13 @@
 {% endmacro %}
 
 {% macro note(n, x, y, w, target, via='') %}{% if n %}
-<div class="blk note" data-target="{{ target }}" data-via="{{ via }}" style="left:{{x}}px;top:{{y}}px;{% if n.url %}width{% else %}max-width{% endif %}:{{w}}px">{% if n.url %}<img src="{{ n.url }}" alt="">{% else %}{{ n.text }}{% endif %}</div>
+<div class="blk note" data-target="{{ target }}" data-via="{{ via }}" style="left:{{x}}px;top:{{y}}px;max-width:{{w}}px">{% if n.url %}<img src="{{ n.url }}" crossorigin="anonymous" alt="{{ n.text }}">{% else %}{{ n.text }}{% endif %}</div>
 {% endif %}{% endmacro %}
 
 {% macro sticky(s, x, y, w, tilt=1.5) %}{% if s %}
 <div class="blk sticky" id="sticky" style="left:{{x}}px;top:{{y}}px;width:{{w}}px;transform:rotate({{tilt}}deg)"><div class="label">{{ s.label }}</div>{{ s.text }}</div>
 {% endif %}{% endmacro %}
 
-{% macro foot(text) %}<div class="blk foot"><span>{{ text or '' }}</span><span>@dressrehearsal.app</span></div>{% endmacro %}
+{% macro foot(text) %}<div class="blk foot"><span>{{ text or '' }}</span><span>@whatshouldiwear.app</span></div>{% endmacro %}
 
 {% macro dots(colors) %}{% if colors %}<div class="dots">{% for c in colors %}<div class="dot" style="background:{{ c.hex }}"></div>{% endfor %}</div>{% endif %}{% endmacro %}

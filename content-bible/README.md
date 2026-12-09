@@ -1,6 +1,6 @@
 # Content Bible
 
-The rules every Dress Rehearsal post follows. `/draft-week` reads all of these before it drafts anything, so a change here changes the next week's drafts.
+The rules every What Should I Wear post follows. `/draft-week` reads all of these before it drafts anything, so a change here changes the next week's drafts.
 
 | File | Covers |
 |---|---|

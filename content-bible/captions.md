@@ -14,16 +14,16 @@
 
 ### App lines (examples to rotate)
 
-- "I built Dress Rehearsal to find the olive, cream and cognac already in your closet."
-- "This is the exact problem I'm building Dress Rehearsal for: you own the pieces, you just haven't put them together."
-- "In the app, Play mode gives you a theme like this one and lets you build the outfit from your own closet."
-- "I made Dress Rehearsal because I kept buying the same navy sweater. Early access is in my bio."
+- "I built What Should I Wear to find the olive, cream and cognac already in your closet."
+- "This is the exact problem I'm building What Should I Wear for: you own the pieces, you just haven't put them together."
+- "In the app, the weekly challenge gives you a theme like this one and you build the outfit from your own closet."
+- "I made What Should I Wear because I kept buying the same navy sweater. Early access is in my bio."
 
 ### Example (Monday, Olive formula)
 
 > Olive, cream and cognac, in a 60/30/10 split. Put the olive on the biggest piece, the cream close to your face, and let one cognac thing do the finishing.
 >
-> I built Dress Rehearsal to find this combination in the closet you already have.
+> I built What Should I Wear to find this combination in the closet you already have.
 >
 > #colorformula #olive #capsulewardrobe #outfitformula #colorpalette
 
