@@ -55,7 +55,7 @@ Also: `backstage.py` (tables + content rules), `seed.py` (brief's seed data, saf
 
 `content-bible/` holds the content rules `/draft-week` follows.
 
-Coming in later phases:, `.claude/commands/draft-week.md`.
+Coming in Phase 5: `.claude/commands/draft-week.md`.
 
 ## Running locally
 
