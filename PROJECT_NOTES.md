@@ -15,7 +15,7 @@ Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
 | 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | ✅ Done 2026-12-05 |
 | 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | ✅ Done 2026-12-08 |
 | 4 | Content Bible drafts in `content-bible/` | ✅ Drafted 2026-12-08, Shivani reviewing |
-| 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | 🔜 |
+| 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | ✅ Done 2026-12-09 |
 | 6 | GitHub repo, Neon, Cloudinary, Vercel, keys (each step needs Shivani's OK) | 🔜 |
 
 No accounts are needed before Phase 6, except Cloudinary for upload testing (ask first).
@@ -34,6 +34,19 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
 - **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
 - **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 5 log (2026-12-09)
+
+- **Rename** (Shivani, Dec 8): What Should I Wear, @whatshouldiwear.app; Friday "Play Theme" → "Weekly Challenge". Carried through `backstage.py`, `seed.py`, the slide kicker and the local DB series rows.
+- `/draft-week` = `.claude/commands/draft-week.md` + `slides/week.py` (`plan`, `library`, `draft [--check]`, `stub`). `draft` checks copy (caption app line, ≤5 hashtags, lengths, banlist, no "!" on slides), series/template order, app slide, date clashes, then renders; nothing is created unless all pass. Links (formula/facts/tips/assets) are filled in from the slides.
+- Plan rules: Friday alternates from the nearest Friday post; the app slide alternates post by post from the last post before the week; Color of the Year takes the first Monday Dec 1–14 if no post that year has it.
+- Renderer now opens a Handwriting Need ("Write: <note>") for every note without a scan. Needs are due 2 days before the post.
+- **Handwriting scans:** ink extraction in `base.html` (background estimate per block, stroke components, line detection that drops partial lines at the edge, pen-blue recolor, sized to a 30px body). Tested with crops of Shivani's sample (`~/Desktop/Closet App/Handwriting/alphabet-sample.jpg`). Needs queue has **Rotate** for sideways or upside-down photos.
+- `claude` API key added to local `.env` (`BACKSTAGE_KEY`), so drafts show `created_by: claude`.
+- Default local port is now **5050**: local upload URLs include the port, so it has to stay the same.
+- **First real week drafted (Dec 14–18, local DB):** Mon Color of the Year (Aqua Splash; formula slide waits on Chocolate), Tue Breton (approved mockup copy), Wed Two shows one aqua (approved mockup), Thu French minimal code as a stub (no verified tips), Fri Office holiday party (approved mockup). 15 Needs opened.
 
 ---
 

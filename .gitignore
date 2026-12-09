@@ -26,3 +26,4 @@ env/
 # Claude Code: commit shared commands (/draft-week), keep personal settings local
 .claude/settings.local.json
 uploads/
+drafts/

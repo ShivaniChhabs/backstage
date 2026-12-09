@@ -55,7 +55,7 @@ Also: `backstage.py` (tables + content rules), `seed.py` (brief's seed data, saf
 
 `content-bible/` holds the content rules `/draft-week` follows.
 
-Coming in Phase 5: `.claude/commands/draft-week.md`.
+`.claude/commands/draft-week.md` is the `/draft-week` command.
 
 ## Running locally
 
@@ -68,9 +68,9 @@ python3 app.py
 
 Then `python3 seed.py` to load the seed data. Run tests with `python3 -m unittest discover tests`.
 
-Open http://127.0.0.1:5000 and log in with one of your `API_KEYS`. Or double-click `start.sh` (Mac) / `start.bat` (Windows).
+Open http://127.0.0.1:5050 and log in with one of your `API_KEYS`. Or double-click `start.sh` (Mac) / `start.bat` (Windows).
 
-> If port 5000 is busy (macOS AirPlay Receiver uses it): `PORT=5050 python3 app.py`.
+> Keep it on 5050. Locally, uploaded photos and rendered slides are saved as `http://127.0.0.1:5050/uploads/…`, so they only show while Backstage runs on that port. In production they live in Cloudinary instead.
 
 ## Rendering slides (Mac only)
 
@@ -86,7 +86,19 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requiremen
 | `.venv/bin/python -m slides.render post <id> --dry-run` | Renders a post to `renders/<id>/`, changes nothing |
 | `.venv/bin/python -m slides.render post <id>` | Renders, checks, uploads, saves image URLs, opens photo Needs |
 
-`post` uses `BACKSTAGE_URL` (default `http://127.0.0.1:5000`) and `BACKSTAGE_KEY` (default: first of `API_KEYS`). Approved/Posted posts need `--force`.
+`post` uses `BACKSTAGE_URL` (default `http://127.0.0.1:5050`) and `BACKSTAGE_KEY` from `.env` (the `claude` key, so its edits show as "claude"). Approved/Posted posts need `--force`.
+
+## Drafting a week: `/draft-week`
+
+Open Claude Code **in this folder** (`cd Backstage && claude`), start Backstage, then:
+
+```
+/draft-week 2026-12-21
+```
+
+It reads `content-bible/`, plans the week (`slides.week plan`), checks the verified library (`slides.week library`), writes each post to `drafts/<date>.json`, checks and renders it, and only then creates it as a Draft with its Needs. A day that can't be drafted honestly (no verified tips, no runway looks) becomes a stub post with Needs saying what's missing. The command is `.claude/commands/draft-week.md`; the tools are in `slides/week.py`.
+
+Run the tests with `.venv/bin/python -m unittest discover tests` (the week tests need the render venv).
 
 ## Environment variables
 

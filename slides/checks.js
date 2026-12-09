@@ -16,7 +16,8 @@
 
   for (const f of ['72px "Instrument Serif"', '28px Inter', '42px Caveat'])
     if (![...document.fonts].some(x => x.status === 'loaded' && f.includes(x.family.replace(/"/g, '')))) errors.push('font not loaded: ' + f);
-  for (const i of document.images) if (!i.naturalWidth) errors.push('image did not load: ' + i.src);
+  for (const i of document.images) if (!i.naturalWidth) errors.push('image did not load: ' + i.src.slice(0, 80));
+  document.querySelectorAll('.note img[data-empty]').forEach(() => errors.push('no writing found in the handwriting photo'));
 
   blocks.forEach((b, i) => {
     const r = rects[i];

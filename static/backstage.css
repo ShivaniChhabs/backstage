@@ -102,6 +102,7 @@ div.bs-thumb {
 .bs-need-ask { font-size: 16px; line-height: 1.4; color: var(--ink); white-space: pre-wrap; }
 .bs-need-post { color: var(--pen); text-decoration: underline; cursor: pointer; }
 .bs-need-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bs-need-upload { display: flex; gap: 10px; align-items: flex-end; }
 .bs-need-upload img { max-height: 160px; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); }
 .bs-file { display: none; }
 .bs-done-list { font-size: 12px; color: #6b6b6b; }

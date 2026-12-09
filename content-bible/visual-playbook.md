@@ -48,7 +48,7 @@ Reference files: `Backstage-kickoff/design-references/` (Brand-Kit and the Scrap
 ## Handwriting
 
 - Shivani writes the note on paper, photographs it, and uploads it to the "Write: …" Need. The next render uses the scan in place of Caveat.
-- Dark pen on plain white paper, in good light, works best. *(assumption: the scan clean-up is untested with a real phone photo.)*
+- Dark pen on plain white paper. Photograph just the note, roughly straight; Backstage removes the paper and lighting, recolors the ink pen blue, crops to the writing and drops partial lines at the photo's edge. Tested with Shivani's sample sheet (Dec 8). If it comes in sideways, use **Rotate** in the Needs queue.
 
 ## What the renderer checks
 

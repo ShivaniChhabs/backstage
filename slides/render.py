@@ -39,6 +39,14 @@ def render_slides(slides, lib, out_dir):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")   # the Chrome already on this Mac
         page = browser.new_page(viewport={"width": W, "height": H})
+        # The page reads handwriting photos pixel by pixel, which needs CORS on images.
+        def cors(route):
+            try:
+                r = route.fetch()
+            except Exception:
+                return route.abort()
+            route.fulfill(response=r, headers={**r.headers, "access-control-allow-origin": "*"})
+        page.route(lambda u: not u.startswith("data:") and "fonts.g" not in u, cors)
         for i, s in enumerate(slides, 1):
             where = f"Slide {i} ({s['template']})"
             path = os.path.join(out_dir, f"{i:02d}-{s['template']}.png")
@@ -69,7 +77,7 @@ def render_slides(slides, lib, out_dir):
 class Api:
     def __init__(self):
         load_dotenv(os.path.join(ROOT, ".env"))
-        self.base = os.getenv("BACKSTAGE_URL", "http://127.0.0.1:5000").rstrip("/")
+        self.base = os.getenv("BACKSTAGE_URL", "http://127.0.0.1:5050").rstrip("/")
         self.key = os.getenv("BACKSTAGE_KEY") or os.getenv("API_KEYS", "").split(",")[0].split(":")[0]
 
     def call(self, method, path, data=None, ctype="application/json"):
@@ -118,18 +126,36 @@ def render_post(post_id, dry_run=False, force=False):
     if dry_run:
         print(f"Wrote {len(slides)} slides to renders/{post_id}/")
         return res
-    new = [dict(s, image_url=api.upload(f)) for s, f in zip(slides, res["files"])]
-    api.call("PATCH", f"/api/update/posts/{post_id}", {"fields": {"slides": new}})
-    # A Done Need without an upload didn't supply the photo, so only Open ones count as asked.
-    asked = {n.get("ask") for n in needs if n.get("status") == "Open"}
-    for ntype, ask in res["needs"]:
+    publish(api, post_id, slides, res["files"], res["needs"], needs, post.get("post_date"))
+    print(f"Rendered and saved {len(slides)} slides.")
+    return res
+
+
+def due_for(post_date):
+    """Needs are due two days before the post goes out (never in the past)."""
+    if not post_date:
+        return None
+    from datetime import date, timedelta
+    d = date.fromisoformat(post_date) - timedelta(days=2)
+    return max(d, date.today()).isoformat()
+
+
+def publish(api, post_id, slides, files, new_needs, existing_needs, post_date):
+    """Upload rendered PNGs, save their URLs on the post, open Needs not already open."""
+    out = [dict(s, image_url=api.upload(f)) for s, f in zip(slides, files)]
+    api.call("PATCH", f"/api/update/posts/{post_id}", {"fields": {"slides": out}})
+    # A Done Need without an upload didn't supply anything, so only Open ones count as asked.
+    asked = {n.get("ask") for n in existing_needs if n.get("status") == "Open"}
+    opened = []
+    for ntype, ask in new_needs:
         if ask not in asked:
             fields = {"type": ntype, "ask": ask, "post_id": post_id}
-            if post.get("post_date"):
-                fields["due_date"] = post["post_date"]
+            if due_for(post_date):
+                fields["due_date"] = due_for(post_date)
             api.call("POST", "/api/records/needs", fields)
-    print(f"Rendered and saved {len(new)} slides.")
-    return res
+            asked.add(ask)
+            opened.append((ntype, ask))
+    return opened
 
 
 def render_samples():

@@ -31,7 +31,7 @@ h1{line-height:.96;text-wrap:balance}
 .stamp span{font-size:19px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;line-height:1.3}
 .stamp .serif{font-size:64px;letter-spacing:0;font-weight:400;line-height:1}
 .note{font-family:Caveat,cursive;font-weight:500;font-size:42px;line-height:1.1;color:var(--pen);z-index:6}
-.note img{width:100%;max-height:150px;object-fit:contain;object-position:left;mix-blend-mode:multiply;filter:grayscale(1) contrast(1.8) brightness(1.25);display:block}
+.note img{display:block}
 #arrow{position:absolute;inset:0;z-index:5;pointer-events:none}
 .dots{display:flex;gap:8px;margin-top:10px}.dot{width:34px;height:34px;border:1px solid rgba(0,0,0,.12);flex:none}
 </style></head><body><div id="slide">
@@ -63,8 +63,60 @@ function arrow(){const n=document.querySelector('.note');if(!n)return;
   const p=document.getElementById('ap'),L=p.getTotalLength(),q=p.getPointAtLength(L-14),th=Math.atan2(ey-q.y,ex-q.x);
   const w=s=>`${ex-18*Math.cos(th+s)} ${ey-18*Math.sin(th+s)}`;
   document.getElementById('arrow').insertAdjacentHTML('beforeend',`<path d="M${w(.5)} L${ex} ${ey} L${w(-.5)}" fill="none" stroke="#2B3A55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);}
+// Turn a phone photo of handwriting into pen-blue ink on nothing: estimate the
+// paper (lighting included) per block, keep pixels darker than it, drop specks and
+// anything outside the main line(s), crop, and size it like a 42px note.
+async function ink(img){
+  const max=1400,s=Math.min(1,max/img.naturalWidth),w=Math.round(img.naturalWidth*s),h=Math.round(img.naturalHeight*s);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(img,0,0,w,h);
+  const px=g.getImageData(0,0,w,h).data,L=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)L[i]=.299*px[4*i]+.587*px[4*i+1]+.114*px[4*i+2];
+  const B=32,bw=Math.ceil(w/B),bh=Math.ceil(h/B),bg=new Float32Array(bw*bh);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const v=[];
+    for(let y=by*B;y<Math.min(h,by*B+B);y+=2)for(let x=bx*B;x<Math.min(w,bx*B+B);x+=2)v.push(L[y*w+x]);
+    v.sort((a,b)=>a-b);bg[by*bw+bx]=v[Math.floor(v.length*.85)];}
+  const bgAt=(x,y)=>{const fx=Math.min(bw-1.001,Math.max(0,x/B-.5)),fy=Math.min(bh-1.001,Math.max(0,y/B-.5)),x0=fx|0,y0=fy|0,x1=Math.min(bw-1,x0+1),y1=Math.min(bh-1,y0+1),ax=fx-x0,ay=fy-y0;
+    return (bg[y0*bw+x0]*(1-ax)+bg[y0*bw+x1]*ax)*(1-ay)+(bg[y1*bw+x0]*(1-ax)+bg[y1*bw+x1]*ax)*ay;};
+  const K=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const b=bgAt(x,y);K[y*w+x]=b>40?Math.max(0,(b-L[y*w+x])/b):0;}
+  // Connected strokes
+  const lab=new Int32Array(w*h),comps=[];let n=0;
+  for(let i=0;i<w*h;i++){if(K[i]<.2||lab[i])continue;n++;const st=[i];lab[i]=n;let cnt=0,x0=w,x1=0,y0=h,y1=0;
+    while(st.length){const j=st.pop(),x=j%w,y=(j/w)|0;cnt++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const k=yy*w+xx;if(!lab[k]&&K[k]>=.2){lab[k]=n;st.push(k);}}}
+    comps[n]={cnt,x0,x1,y0,y1};}
+  const keep=new Uint8Array(n+1),rows=new Float32Array(h);
+  for(let k=1;k<=n;k++){const q=comps[k];if(q.cnt<12*s*s*4||q.y1-q.y0>.6*h||q.x1-q.x0>.9*w)continue;keep[k]=1;}
+  for(let i=0;i<w*h;i++)if(keep[lab[i]])rows[(i/w)|0]++;
+  // Lines of writing = runs of busy rows. A run cut off by the photo's edge is a
+  // neighbouring line caught in the frame, so it goes unless it's all there is.
+  const peak=Math.max(...rows);let runs=[];
+  for(let y=0;y<h;y++)if(rows[y]>.25*peak){const r=runs[runs.length-1];if(r&&y-r[1]<=2)r[1]=y;else runs.push([y,y]);}
+  const longest=Math.max(...runs.map(r=>r[1]-r[0]+1)),merged=[];   // join pieces of one line (ascender tops, x-height)
+  for(const r of runs){const m=merged[merged.length-1];if(m&&r[0]-m[1]<=Math.max(6,.3*longest))m[1]=r[1];else merged.push([...r]);}
+  runs=merged.filter(r=>r[1]-r[0]+1>=.25*longest);
+  const whole=runs.filter(r=>r[0]>2&&r[1]<h-3),use=whole.length?whole:runs;
+  const top=Math.min(...use.map(r=>r[0])),bot=Math.max(...use.map(r=>r[1])),body=Math.max(...use.map(r=>r[1]-r[0]+1));
+  let X0=w,X1=0,Y0=h,Y1=0;
+  for(let k=1;k<=n;k++){if(!keep[k])continue;const q=comps[k],ov=Math.min(q.y1,bot)-Math.max(q.y0,top);
+    if(ov<.4*(q.y1-q.y0+1)){keep[k]=0;continue;}X0=Math.min(X0,q.x0);X1=Math.max(X1,q.x1);Y0=Math.min(Y0,q.y0);Y1=Math.max(Y1,q.y1);}
+  if(X1<=X0)return false;
+  const P=6;X0=Math.max(0,X0-P);Y0=Math.max(0,Y0-P);X1=Math.min(w-1,X1+P);Y1=Math.min(h-1,Y1+P);
+  // Soft edges only right next to a kept stroke, so faint marks elsewhere vanish
+  const near=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)if(keep[lab[i]]){const x=i%w,y=(i/w)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h)near[yy*w+xx]=1;}}
+  const ow=X1-X0+1,oh=Y1-Y0+1,o=document.createElement('canvas');o.width=ow;o.height=oh;
+  const od=o.getContext('2d').createImageData(ow,oh);
+  for(let y=0;y<oh;y++)for(let x=0;x<ow;x++){const i=(y+Y0)*w+x+X0,l=lab[i];
+    const a=!near[i]?0:Math.min(1,Math.max(0,(K[i]-.1)/.22)),j=4*(y*ow+x);
+    od.data[j]=43;od.data[j+1]=58;od.data[j+2]=85;od.data[j+3]=Math.round(a*255);}
+  o.getContext('2d').putImageData(od,0,0);
+  // Body of the writing (rows over 25% of peak) ≈ 30px, like Caveat at 42px
+  const note=img.closest('.note'),maxW=parseFloat(note.style.maxWidth)||900,scale=Math.min(30/body,maxW/ow);
+  img.src=o.toDataURL();await img.decode();img.style.width=Math.round(ow*scale)+'px';return true;
+}
 async function ready(){await document.fonts.ready;
   await Promise.all(["72px 'Instrument Serif'","28px Inter","42px Caveat"].map(f=>document.fonts.load(f)));
   await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
+  for(const i of document.querySelectorAll('.note img'))if(!await ink(i))i.dataset.empty='1';
   fit();arrow();}
 </script></body></html>

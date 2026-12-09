@@ -20,7 +20,7 @@ API_KEYS      — key:name pairs, see above
 DATABASE_URL  — Neon PostgreSQL connection string (production only; SQLite locally)
 CLOUDINARY_URL — cloudinary://<api_key>:<api_secret>@<cloud_name>, for uploads.
                  Unset locally → files go to uploads/ (never on Vercel).
-PORT          — defaults to 5000 locally
+PORT          — defaults to 5050 locally (5000 is taken by macOS AirPlay)
 """
 
 from dotenv import load_dotenv
@@ -574,5 +574,5 @@ def db_status():
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
+    port = int(os.environ.get("PORT", 5050))
     app.run(debug=False, host="0.0.0.0", port=port)

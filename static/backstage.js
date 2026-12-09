@@ -277,7 +277,8 @@ function renderNeedsQueue() {
         ${post ? `<span>for <span class="bs-need-post" onclick="openPostDetail('${post._id}')">${escHtml(postLabel(post))}</span>${post.post_date ? ` · ${fmtDate(post.post_date)}` : ''}</span>` : ''}
       </div>
       <div class="bs-need-ask">${escHtml(n.ask || '')}</div>
-      ${n.upload ? `<div class="bs-need-upload"><img src="${escHtml(n.upload)}" alt="Uploaded photo" onclick="openLightbox(['${escHtml(n.upload)}'],0)"></div>` : ''}
+      ${n.upload ? `<div class="bs-need-upload"><img src="${escHtml(n.upload)}" alt="Uploaded photo" onclick="openLightbox(['${escHtml(n.upload)}'],0)">
+        <button class="bs-btn" onclick="rotateUpload('${n._id}', this)" title="Turn the photo a quarter turn clockwise">Rotate ↻</button></div>` : ''}
       <div class="bs-need-actions">
         <label class="bs-btn big">${n.upload ? 'Replace photo' : 'Upload photo'}
           <input class="bs-file" type="file" accept="image/*" onchange="uploadForNeed('${n._id}', this)">
@@ -333,6 +334,29 @@ async function uploadForNeed(needId, input) {
     renderNeedsQueue();
   } catch (e) {
     msg.className = 'bs-msg err'; msg.textContent = e.message;
+  }
+}
+
+// Phone photos of handwriting often come in sideways or upside down.
+async function rotateUpload(needId, btn) {
+  const need = byId('needs', needId);
+  const msg = document.getElementById(`need-msg-${needId}`);
+  btn.disabled = true;
+  try {
+    const res = await fetch(need.upload);
+    if (!res.ok) throw new Error(`Could not load the photo (${res.status})`);
+    const bmp = await createImageBitmap(await res.blob());
+    const c = document.createElement('canvas');
+    c.width = bmp.height; c.height = bmp.width;
+    const g = c.getContext('2d');
+    g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(bmp, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    const url = await uploadFile(new File([blob], 'rotated.jpg', { type: 'image/jpeg' }));
+    Object.assign(need, await bsPatch('needs', needId, { upload: url }));
+    renderNeedsQueue();
+  } catch (e) {
+    btn.disabled = false;
+    if (msg) { msg.className = 'bs-msg err'; msg.textContent = e.message; }
   }
 }
 

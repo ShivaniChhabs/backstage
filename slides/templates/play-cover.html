@@ -1,8 +1,9 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
-{% block body %}
+{# Without a sticky or note, the rules and photo grow to fill the bottom of the slide. #}
+{% block body %}{% set tall = 0 if (note or sticky) else 200 %}
 <div class="blk" style="left:80px;top:80px;width:920px" ><div class="label" style="margin-bottom:16px">{{ kicker }}</div><h1 style="font-size:128px" data-fit="280">{{ title }}</h1></div>
-<div class="blk paper" id="rules" style="left:80px;top:500px;width:480px;min-height:500px;font-size:28px"><span class="label">House rules</span>{% for r in rules %}<div style="margin-bottom:40px">{{ r }}</div>{% endfor %}</div>
-{{ m.photo(photo, 620, 500, 370, 520, 1.5) }}
+<div class="blk paper" id="rules" style="left:80px;top:500px;width:480px;min-height:{{ 500 + tall }}px;font-size:28px"><span class="label">House rules</span>{% for r in rules %}<div style="margin-bottom:40px">{{ r }}</div>{% endfor %}</div>
+{{ m.photo(photo, 620, 500, 370, 520 + tall, 1.5) }}
 {{ m.note(note, 100, 1130, 440, '#rules') }}
 {{ m.sticky(sticky, 620, 1100, 370, -1) }}
 {{ m.foot(footer) }}

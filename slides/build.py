@@ -79,6 +79,10 @@ class Library:
             raise SlideError(f"{'No' if not hits else 'More than one'} match in {table} for '{ref}'")
         return hits[0]
 
+    def find_id(self, table, ref):
+        rec = self.find(table, ref)
+        return next(i for i, r in self.t[table].items() if r is rec)
+
     def verified(self, table, ref):
         r = self.find(table, ref)
         if not r.get("verified"):
@@ -233,8 +237,10 @@ def build(template, content, lib):
     if n:
         if not isinstance(n, dict) or not n.get("text"):
             raise SlideError("note must be {text, row?}")
-        ctx["note"] = {"text": n["text"], "row": int(n.get("row", 0)),
-                       "url": lib.uploads.get(f"Write: {n['text'].strip()}")}
+        ask = f"Write: {n['text'].strip()}"
+        ctx["note"] = {"text": n["text"], "row": int(n.get("row", 0)), "url": lib.uploads.get(ask)}
+        if not ctx["note"]["url"]:
+            needs.append(("Handwriting", ask))   # Caveat stands in until the scan is uploaded
 
     return _env.get_template(file).render(**ctx), needs
 

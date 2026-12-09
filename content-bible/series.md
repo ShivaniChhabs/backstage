@@ -11,7 +11,7 @@ Five posts a week, Monday to Friday, plus Color of the Year once a year. Each se
 | Wed | Runway Reference | `runway-looks`, `runway-steal`, (`app-tag`) |
 | Thu | Style Influence Code | `influence-cover`, `influence-code`, (`app-tag`) |
 | Fri | Weekly Challenge *or* Outfit Repeater, alternating weekly | `play-cover`, `play-levels` / `repeater-cover`, `repeater-ways`, (`app-tag`) |
-| Early Dec | Color of the Year | `coty-cover`, then a formula built on the color, (`app-tag`) |
+| Early Dec | Color of the Year | `coty-cover`, `formula-fabrics` for a formula built on the color, (`app-tag`) |
 
 ---
 
