@@ -13,7 +13,7 @@ Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
 | 0 | Copy Airtable Dupe, strip Meridian, local git repo | ✅ Done 2026-12-05 |
 | 1 | Data model (8 tables), per-user keys + `updated_by`, server-side rules, seed script | ✅ Done 2026-12-05 |
 | 2 | Views: Calendar (Mon–Fri series slots), Grid preview, Needs queue, Post detail + download | ✅ Done 2026-12-05 |
-| 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | 🔜 |
+| 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | ✅ Done 2026-12-08 |
 | 4 | Content Bible drafts in `content-bible/` | 🔜 (independent of 1–3) |
 | 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | 🔜 |
 | 6 | GitHub repo, Neon, Cloudinary, Vercel, keys (each step needs Shivani's OK) | 🔜 |
@@ -34,6 +34,18 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
 - **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
 - **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 3 log (2026-12-08)
+
+- `slides/`: `build.py` (content JSON → HTML, 14 templates, content rules), `templates/` (Jinja), `checks.js` (layout rules, run in the page), `render.py` (CLI), `samples.json`. Uses the Chrome already installed (`channel="chrome"`); fonts load from Google Fonts, and a failed font load is an error.
+- Colors, formulas, facts and tips are resolved from the libraries and must be verified; content can't carry a hex. Pantone close matches are labelled on the swatch. Legends must say "legend". Em dashes, "save this", unfilled placeholders and theater words are refused.
+- **Photos**: a slide with no approved asset renders a "Photo needed" placeholder and opens a `Photo: <label>` Need. Done + upload → the next render uses it. Same for a Handwriting Need asking `Write: <note text>` (untested with a real phone scan).
+- **Known gap**: finishing a photo Need does not re-render by itself. Re-run `slides.render post <id>` before approving, or the old placeholder slide stays on the post.
+- Layout errors block upload: edges, overlaps, text too long/small, 4.5:1 contrast, tilt rules, tape, one note with an arrow that crosses nothing. Warnings only: quadrant balance, formula colors under 12 L* apart (also shown in Post detail).
+- Uploads go through `POST /api/upload`, so Cloudinary keys stay on the server.
+- Departures from mockups: hang-tag replaces Olive-3's "ADMIT ONE" ticket (brief: no theater), photo captions are Inter so the slide keeps one handwritten note, handwriting is straight, notebook rules sit under the text. No mockup exists for Influence, Repeater or Color of the Year; those layouts and the "Sample copy" need Shivani's review.
 
 ---
 

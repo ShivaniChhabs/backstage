@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<h1 class="blk" style="left:80px;top:80px;width:920px;font-size:72px" data-fit="140">{{ title }}</h1>
+<div class="blk" style="left:80px;top:230px;width:600px;font-size:36px" data-fit="600">{% for p in paragraphs %}<p style="margin-bottom:.8em">{{ p }}</p>{% endfor %}</div>
+{% if photo %}{{ m.photo(photo, 740, 240, 248, 480, 1.5) }}
+{% elif colors|length >= 2 %}<div class="blk photo" id="photo" style="left:740px;top:240px;width:248px;transform:rotate(1.5deg)"><div class="img" style="height:480px;background:repeating-linear-gradient(180deg,{{colors[0].hex}} 0 34px,{{colors[1].hex}} 34px 51px)"></div><div class="tape l"></div><div class="tape r"></div></div>
+{% elif colors %}{{ m.swatch(colors[0], 740, 240, 248, 420, 'photo') }}{% endif %}
+{{ m.note(note, 720, 800, 280, '#photo') }}
+<div class="blk paper" style="left:80px;top:900px;width:600px"><span class="label">Fun fact</span>{{ fun_fact }}</div>
+{% if source_count >= 2 %}<div class="blk stamp" style="left:760px;top:940px;color:#4E5A39"><span>Fact check</span><span class="serif">✓</span><span>{{ source_count }} sources</span></div>{% endif %}
+{% if sources %}<div class="blk sources" style="left:80px;top:1194px;width:920px">Sources: {{ sources|join('; ') }}.</div>{% endif %}
+{{ m.foot(footer) }}
+{% endblock %}

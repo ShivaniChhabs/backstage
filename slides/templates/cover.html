@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{# Photo cover: formula-cover, influence-cover, repeater-cover, coty-cover #}
+{% block body %}
+<div class="blk" style="left:80px;top:80px;width:470px"><div class="label" style="margin-bottom:16px">{{ kicker }}</div>
+<h1 style="font-size:118px;margin-bottom:26px" data-fit="350">{{ title }}</h1><p style="font-size:29px" data-fit="190">{{ intro }}</p></div>
+{{ m.photo(photo, 590, 110, 408, 480, 1.5) }}
+{% if colors %}
+{% set gap = 36 if colors|length <= 3 else 14 %}{% set w = ((714 if note else 920) - (colors|length - 1) * gap) // colors|length %}
+{% for c in colors %}{{ m.swatch(c, 80 + loop.index0 * (w + gap), 716, w, 220 if ratio else 360, 'sw' ~ loop.index0) }}{% endfor %}
+{{ m.note(note, 836, 730, 190, '#sw' ~ (colors|length - 1)) }}
+{% else %}{{ m.note(note, 590, 730, 400, '#photo') }}
+<div class="blk paper" style="left:80px;top:800px;width:920px;min-height:364px;font-size:32px"><span class="label">The plan</span>{% for p in points %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
+{% if ratio %}
+<div class="blk" style="left:80px;top:1094px;width:920px"><div style="display:flex;height:40px">{% for c in ratio %}<div style="flex:{{c.ratio}};background:{{c.hex}};border:1px solid rgba(0,0,0,.08)"></div>{% endfor %}</div>
+<div style="display:flex;font-size:21px;color:var(--muted);margin-top:10px">{% for c in ratio %}<div style="flex:{{c.ratio}} 0 0;min-width:0;display:flex;white-space:nowrap;{% if loop.last %}justify-content:flex-end{% endif %}"><span>{{ c.ratio }} {{ c.name|lower }}</span></div>{% endfor %}</div></div>
+{% endif %}
+{{ m.foot(footer) }}
+{% endblock %}

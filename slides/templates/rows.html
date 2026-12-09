@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{# Three or four rows: formula-fabrics, runway-steal, influence-code, play-levels, repeater-ways #}
+{% block body %}
+<h1 class="blk" style="left:80px;top:80px;width:920px;font-size:72px" data-fit="140">{{ title }}</h1>
+{% set n = rows|length %}{% set step = ((1050 if (note or sticky) else 1230) - 220) // n %}{% set side = [step - 64, 230]|min %}
+{% for r in rows %}{% set y = 220 + loop.index0 * step %}
+{% if r.photo or r.swatch %}
+<div class="blk photo" id="row{{ loop.index0 }}" style="left:80px;top:{{y}}px;padding:12px"><div class="img" style="width:{{side}}px;height:{{side}}px;{% if r.swatch %}background:{{ r.swatch.hex }}{% endif %}">{% if r.photo and r.photo.url %}<img src="{{ r.photo.url }}" alt="">{% elif r.photo %}<div class="missing">Photo needed:<br>{{ r.photo.label }}</div>{% endif %}</div></div>
+<div class="blk" style="left:{{ side + 140 }}px;top:{{ y + 8 }}px;width:{{ 860 - side }}px"><div style="font-size:32px" data-fit="{{ step - 34 }}"><div class="serif" style="font-size:1.7em">{{ r.heading }}{% if r.sub %} <span style="font-family:Inter;font-size:23px;color:var(--muted);white-space:nowrap">{{ r.sub }}</span>{% endif %}</div>
+<p style="margin-top:10px">{{ r.text }}</p>{{ m.dots(r.colors) }}</div></div>
+{% else %}
+<div class="blk paper" id="row{{ loop.index0 }}" style="left:80px;top:{{y}}px;width:920px;height:{{ step - 32 }}px;font-size:30px;padding-bottom:0"><div data-fit="{{ step - 60 }}">
+<div style="display:flex;justify-content:space-between;height:40px"><span class="label">{{ r.tag }}</span><div style="margin-top:-6px">{{ m.dots(r.colors) }}</div></div>
+<div class="serif" style="font-size:50px;line-height:80px;height:80px;position:relative;top:10px;white-space:nowrap">{{ r.heading }}</div><div>{{ r.text }}</div></div></div>
+{% endif %}
+{% endfor %}
+{{ m.note(note, 100, 1110, 380, '#row' ~ (note.row if note else 0), 'left') }}
+{{ m.sticky(sticky, 560, 1060, 420) }}
+{{ m.foot(footer) }}
+{% endblock %}

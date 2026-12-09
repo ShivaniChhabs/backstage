@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<div class="blk label" style="left:80px;top:80px">{{ kicker }}</div>
+{% if stamp %}<div class="blk stamp" style="right:80px;top:76px;color:var(--pen)"><span>{{ stamp.top }}</span><span class="serif">{{ stamp.big }}</span><span>{{ stamp.bottom }}</span></div>{% endif %}
+<h1 class="blk" style="left:80px;top:136px;width:{{ 640 if stamp else 920 }}px;font-size:104px" data-fit="400">{{ title }}</h1>
+{{ m.photo(photo, 560, 556, 428, 480, 1.5) }}
+{% if colors|length >= 2 %}<div class="blk photo" style="left:80px;top:572px;width:408px"><div class="img" style="height:260px;background:repeating-linear-gradient(180deg,{{colors[0].hex}} 0 34px,{{colors[1].hex}} 34px 51px)"></div></div>
+{% elif colors %}{{ m.swatch(colors[0], 80, 572, 408, 200) }}{% endif %}
+<p class="blk" style="left:80px;top:{{ 902 if colors else 590 }}px;width:420px" data-fit="{{ 200 if colors else 420 }}">{{ intro }}</p>
+{{ m.note(note, 80, 1150, 460, '#photo') }}
+{{ m.foot(footer) }}
+{% endblock %}

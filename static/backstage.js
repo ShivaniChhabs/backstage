@@ -385,6 +385,21 @@ function formulaBlockers(f) {
     .filter(c => !c || !c.verified).map(c => c ? c.name : 'missing color');
 }
 
+// Same test as slides/build.py weak_pairs: colors under 12 L* points apart blur together on a phone.
+function weakPairs(f) {
+  const L = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+  };
+  const cs = (f.colors || []).map(p => byId('colors', p.color_id)).filter(c => c && c.hex), out = [];
+  cs.forEach((a, i) => cs.slice(i + 1).forEach(b => {
+    if (Math.abs(L(a.hex) - L(b.hex)) < 12) out.push(`${a.name} and ${b.name} are close in lightness; may not read on a phone`);
+  }));
+  return out;
+}
+
 function captionWarnings(text) {
   const warns = [];
   const tags = (text.match(/#[\p{L}\p{N}_]+/gu) || []).length;
@@ -417,7 +432,7 @@ function renderPostDetail() {
     <div class="bs-muted" style="margin-top:4px">${(f.colors || []).map(part => {
       const c = byId('colors', part.color_id) || {};
       return `${part.ratio} ${escHtml(c.name || '?')}${part.role ? ` (${escHtml(part.role)})` : ''}`;
-    }).join(' · ')}</div>` : '';
+    }).join(' · ')}</div>${weakPairs(f).map(t => `<div class="bs-warn">${escHtml(t)}</div>`).join('')}` : '';
 
   const warns = captionWarnings(p.caption || '');
 
@@ -432,7 +447,7 @@ function renderPostDetail() {
       <div class="bs-slides">${slides.length ? slides.map((s, i) => s.image_url
         ? `<img class="bs-thumb" src="${escHtml(s.image_url)}" alt="Slide ${i + 1}" onclick="openLightbox(${escHtml(JSON.stringify(urls))}, ${urls.indexOf(s.image_url)})">`
         : `<div class="bs-thumb" style="width:180px">Slide ${i + 1}<br>${escHtml(s.template)}<br>not rendered</div>`).join('')
-        : '<div class="bs-muted">No slides yet. /draft-week renders them (Phase 3).</div>'}</div>
+        : '<div class="bs-muted">No slides yet. /draft-week will add them.</div>'}</div>
     </div>
 
     ${openNeeds.length || true ? `<div class="bs-pd-needs">
@@ -484,7 +499,7 @@ function renderPostDetail() {
           <div class="bs-checklist">${linkList('assets', 'asset_ids', () => true,
             r => `${escHtml(r.kind || 'Asset')}: ${escHtml(r.source || r.url || '')}${r.approved ? '' : ' <i>not approved</i>'}`)}</div></div>
         <label style="display:flex;gap:8px;font-size:13px;align-items:center">
-          <input type="checkbox" id="pd-app" ${p.app_slide ? 'checked' : ''}> Ends with the ticket-stub app slide</label>
+          <input type="checkbox" id="pd-app" ${p.app_slide ? 'checked' : ''}> Ends with the hang-tag app slide</label>
       </div>
     </div>
 

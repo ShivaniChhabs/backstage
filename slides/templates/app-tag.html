@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{# The hang-tag app slide: a clothing tag on a string #}
+{% block body %}
+<div class="blk label" style="left:80px;top:80px">From the app</div>
+<svg style="position:absolute;left:0;top:0" width="1080" height="330" aria-hidden="true"><path d="M760 0 C 800 90, 560 120, 540 268" fill="none" stroke="#8C8069" stroke-width="4"/><path d="M700 0 C 690 110, 560 150, 540 268" fill="none" stroke="#8C8069" stroke-width="4"/></svg>
+<div id="card" style="position:absolute;left:140px;top:190px;width:800px;height:720px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.14))"><div style="width:100%;height:100%;background:radial-gradient(circle at 400px 78px,transparent 0 21px,#C9BFAE 22px 27px,#FBF9F4 28px);clip-path:polygon(16% 0,84% 0,100% 15.5%,100% 100%,0 100%,0 15.5%)"></div></div>
+<div class="blk" id="tag" style="left:210px;top:350px;width:660px;text-align:center"><h1 style="font-size:92px" data-fit="280">{{ title }}</h1><p style="font-size:29px;margin-top:28px" data-fit="170">{{ intro }}</p>
+<div style="border-top:2px dashed #C9BFAE;margin:34px 0 26px"></div><div class="label">Early access · link in bio</div></div>
+{{ m.note(note, 250, 1030, 620, '#card') }}
+{{ m.foot(footer) }}
+{% endblock %}

@@ -51,7 +51,9 @@ Backstage/
 
 Also: `backstage.py` (tables + content rules), `seed.py` (brief's seed data, safe to re-run), `tests/`.
 
-Coming in later phases: `slides/` (templates + renderer), `content-bible/`, `.claude/commands/draft-week.md`.
+`slides/` holds the slide templates and renderer.
+
+Coming in later phases: `content-bible/`, `.claude/commands/draft-week.md`.
 
 ## Running locally
 
@@ -67,6 +69,22 @@ Then `python3 seed.py` to load the seed data. Run tests with `python3 -m unittes
 Open http://127.0.0.1:5000 and log in with one of your `API_KEYS`. Or double-click `start.sh` (Mac) / `start.bat` (Windows).
 
 > If port 5000 is busy (macOS AirPlay Receiver uses it): `PORT=5050 python3 app.py`.
+
+## Rendering slides (Mac only)
+
+Needs Google Chrome. One-time setup:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-render.txt
+```
+
+| Command | Does |
+|---|---|
+| `.venv/bin/python -m slides.render samples` | Renders every template to `renders/samples/` |
+| `.venv/bin/python -m slides.render post <id> --dry-run` | Renders a post to `renders/<id>/`, changes nothing |
+| `.venv/bin/python -m slides.render post <id>` | Renders, checks, uploads, saves image URLs, opens photo Needs |
+
+`post` uses `BACKSTAGE_URL` (default `http://127.0.0.1:5000`) and `BACKSTAGE_KEY` (default: first of `API_KEYS`). Approved/Posted posts need `--force`.
 
 ## Environment variables
 
