@@ -17,6 +17,7 @@ The content tool for **What Should I Wear** (@whatshouldiwear.app), an outfit an
 - `/draft-week` (`.claude/commands/draft-week.md`, tools in `slides/week.py`) and the slide renderer (`slides/render.py`) run on this Mac and write to the **live** site via `BACKSTAGE_URL` and the production `claude` key in `.env`.
 - Rendering needs Playwright and the installed Chrome: use `.venv/bin/python`. Tests: `.venv/bin/python -m unittest discover tests`.
 - Local server: `python3 app.py`, port **5050** (local upload links include the port).
+- **Look:** the site wears the What Should I Wear brand. All colors and fonts are tokens in `static/brand.css` (from the Brand Kit: paper, ink, pen blue, butter, rose, sky; Instrument Serif headlines, Inter body). Use the tokens, not new hex values. The hanger mark is `static/brand/`.
 
 ## Schedule
 

@@ -1,13 +1,11 @@
 /* backstage.css — Calendar, Grid preview, Needs queue, Post detail (Phase 2) */
 
 :root {
-  --paper: #F3EEE4; --ink: #1C1A17; --muted: #6B6358; --pen: #2B3A55;
-  --tape: #E2D6BA; --sticky: #EFE4C2; --rule: #C9D6E3; --margin: #E3A6A0;
-  --line: #e8e8e6;
+  /* Brand tokens live in brand.css */
 }
 
 .bs-nav-count {
-  margin-left: auto; background: #E3A6A0; color: #1C1A17; border-radius: 9px;
+  margin-left: auto; background: var(--margin); color: var(--ink); border-radius: 9px;
   font-size: 10px; font-weight: 700; padding: 0 6px; line-height: 16px;
 }
 .bs-nav-count:empty { display: none; }
@@ -15,15 +13,15 @@
 .bs-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .bs-toolbar h2 { font-size: 16px; font-weight: 600; min-width: 140px; }
 .bs-btn {
-  background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px;
-  font-size: 13px; cursor: pointer; color: #1a1a1a; font-family: inherit;
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px;
+  font-size: 13px; cursor: pointer; color: var(--ink); font-family: inherit;
 }
-.bs-btn:hover { background: #fafaf8; }
+.bs-btn:hover { background: var(--paper-2); }
 .bs-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.bs-btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-.bs-btn.primary:hover { background: #333; }
+.bs-btn.primary { background: var(--pen); color: var(--on-pen); border-color: var(--pen); }
+.bs-btn.primary:hover { background: var(--pen-2); }
 .bs-btn.big { padding: 10px 16px; font-size: 14px; font-weight: 600; }
-.bs-muted { color: #8e8e93; font-size: 12px; }
+.bs-muted { color: var(--muted); font-size: 12px; }
 .bs-banner {
   background: var(--sticky); border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px;
 }
@@ -31,16 +29,16 @@
 /* ── Calendar ── */
 .bs-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .bs-cal-head { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-               color: #8e8e93; padding: 0 4px 2px; }
+               color: var(--muted); padding: 0 4px 2px; }
 .bs-cal-day {
-  background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
   min-height: 150px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
 }
 .bs-cal-day.outside { background: transparent; border-style: dashed; opacity: .45; }
 .bs-cal-day.today { border: 2px solid var(--ink); }
 /* Days between posts: quiet, but still show a post if one is there */
-.bs-cal-day.rest { background: #faf8f3; }
-.bs-cal-num { font-size: 12px; font-weight: 600; color: #6b6b6b; display: flex; justify-content: space-between; }
+.bs-cal-day.rest { background: var(--paper-2); }
+.bs-cal-num { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
 .bs-cal-post { cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .bs-cal-post:hover .bs-thumb { outline: 2px solid var(--pen); }
 .bs-thumb {
@@ -56,10 +54,10 @@ div.bs-thumb {
 .bs-cal-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .bs-cal-slot {
   flex: 1; border: 1px dashed #d0d0ce; border-radius: 6px; background: transparent;
-  color: #8e8e93; font-size: 12px; cursor: pointer; display: flex; flex-direction: column;
+  color: var(--muted); font-size: 12px; cursor: pointer; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; padding: 8px; font-family: inherit;
 }
-.bs-cal-slot:hover { background: #fafaf8; color: #1a1a1a; border-color: #aeaeb2; }
+.bs-cal-slot:hover { background: var(--paper-2); color: var(--ink); border-color: #aeaeb2; }
 .bs-cal-slot span { font-size: 11px; }
 .bs-needs-dot { background: #fde2dc; color: #9a3412; font-size: 10px; font-weight: 700;
                 border-radius: 8px; padding: 0 6px; }
@@ -76,7 +74,7 @@ div.bs-thumb {
 }
 
 /* ── Grid preview ── */
-.bs-phone { max-width: 470px; margin: 0 auto; background: #fff; border: 1px solid var(--line);
+.bs-phone { max-width: 470px; margin: 0 auto; background: var(--card); border: 1px solid var(--line);
             border-radius: 18px; overflow: hidden; }
 .bs-phone-head { display: flex; gap: 12px; align-items: center; padding: 16px; border-bottom: 1px solid var(--line); }
 .bs-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--paper); color: var(--ink);
@@ -88,18 +86,18 @@ div.bs-thumb {
 .bs-grid-cell .bs-placeholder { width: 100%; height: 100%; display: flex; align-items: center;
   justify-content: center; text-align: center; padding: 8px; font-size: 11px; color: var(--muted);
   font-family: Georgia, serif; }
-.bs-grid-badge { position: absolute; top: 6px; left: 6px; background: rgba(91,33,182,.85); color: #fff;
+.bs-grid-badge { position: absolute; top: 6px; left: 6px; background: rgba(91,33,182,.85); color: var(--card);
   font-size: 9px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
   padding: 2px 6px; border-radius: 4px; }
-.bs-grid-icon { position: absolute; top: 6px; right: 6px; color: #fff; font-size: 13px;
+.bs-grid-icon { position: absolute; top: 6px; right: 6px; color: var(--card); font-size: 13px;
   filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
 
 /* ── Needs queue ── */
 .bs-needs { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-.bs-need { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+.bs-need { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
            display: flex; gap: 16px; align-items: flex-start; }
 .bs-need-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-.bs-chip { background: #f0efea; border-radius: 4px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
+.bs-chip { background: var(--paper-2); border-radius: 4px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
 .bs-chip.overdue { background: #fde2dc; color: #9a3412; }
 .bs-need-ask { font-size: 16px; line-height: 1.4; color: var(--ink); white-space: pre-wrap; }
 .bs-need-post { color: var(--pen); text-decoration: underline; cursor: pointer; }
@@ -109,9 +107,9 @@ div.bs-thumb {
 .bs-file { display: none; }
 /* Slide preview on each Need: the slide it's about, or the post's slides as a strip */
 .bs-need-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.bs-need-preview { flex: 0 0 132px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #6b6b6b; }
+.bs-need-preview { flex: 0 0 132px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
 .bs-need-preview img { width: 132px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px;
-  border: 1px solid var(--line); cursor: zoom-in; background: #f3efe6; }
+  border: 1px solid var(--line); cursor: zoom-in; background: var(--paper-2); }
 .bs-need-preview.strip { flex-direction: row; flex-wrap: wrap; flex-basis: 132px; gap: 4px; }
 .bs-need-preview.strip img { width: 40px; }
 .bs-need-preview.strip span { flex-basis: 100%; }
@@ -120,33 +118,33 @@ div.bs-thumb {
   .bs-need-preview { flex-basis: auto; }
   .bs-need-preview img { width: 112px; }
 }
-.bs-done-list { font-size: 12px; color: #6b6b6b; }
+.bs-done-list { font-size: 12px; color: var(--muted); }
 .bs-done-list li { margin: 4px 0 4px 18px; }
 
 /* ── Post detail ── */
 .bs-modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 600;
                      align-items: flex-start; justify-content: center; overflow-y: auto; padding: 32px 12px; }
 .bs-modal-backdrop.open { display: flex; }
-.bs-modal { background: #fff; border-radius: 12px; width: 980px; max-width: 100%; padding: 22px 24px;
+.bs-modal { background: var(--card); border-radius: 12px; width: 980px; max-width: 100%; padding: 22px 24px;
             box-shadow: 0 12px 40px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 18px; }
 .bs-pd-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .bs-pd-head input.bs-title { flex: 1; min-width: 200px; font-size: 20px; font-weight: 600; border: none;
   border-bottom: 1px solid transparent; padding: 4px 0; font-family: inherit; outline: none; }
 .bs-pd-head input.bs-title:focus { border-bottom-color: #aeaeb2; }
-.bs-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #8e8e93; margin-left: auto; }
+.bs-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); margin-left: auto; }
 .bs-slides { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .bs-slides .bs-thumb { width: 180px; flex-shrink: 0; cursor: zoom-in; }
 .bs-cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; }
 .bs-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
-.bs-field > label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b6b6b;
+.bs-field > label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
                     display: flex; justify-content: space-between; }
 .bs-field input[type=text], .bs-field input[type=date], .bs-field select, .bs-field textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
-  background: #fafaf8; font-family: inherit; color: #1a1a1a; }
+  background: var(--paper-2); font-family: inherit; color: var(--ink); }
 .bs-field textarea { resize: vertical; min-height: 90px; line-height: 1.45; }
 .bs-warn { font-size: 12px; color: #9a3412; }
 .bs-checklist { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto;
-                border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fafaf8; }
+                border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--paper-2); }
 .bs-checklist label { display: flex; gap: 8px; font-size: 12px; line-height: 1.35; align-items: flex-start; }
 .bs-checklist label.off { color: #aeaeb2; }
 .bs-checklist input { margin-top: 2px; }
