@@ -1,5 +1,7 @@
 # Secrets - never push these
 .env
+.env.*
+!.env.example
 
 # Local database - each person has their own
 backstage.db
