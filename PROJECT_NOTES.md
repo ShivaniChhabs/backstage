@@ -49,9 +49,9 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 
 ### Cadence change (Shivani, Dec 10)
 
-- **One post every other day, weekends included.** Series lost their weekday; each has a `rotation` number (1 Color Formula, 2 History, 3 Runway, 4 Influence, 5 Weekly Challenge / Outfit Repeater alternating, Annual = Color of the Year). Post day k from `cadence_start` (setting; default 2026-12-20) takes turn k mod 5. Fixed by date, so moving a post never reshuffles the rest. Same rule in `slides/week.py` (`Cadence`) and `static/backstage.js` (`seriesForDate`).
+- **One post every other day, weekends included.** Series lost their weekday; each has a `rotation` number (1 Color Formula, 2 History, 3 Runway, 4 Influence, 5 Weekly Challenge / Outfit Repeater alternating, Annual = Color of the Year). Post day k from `cadence_start` (setting; 2026-12-14) takes turn k mod 5. Fixed by date, so moving a post never reshuffles the rest. Same rule in `slides/week.py` (`Cadence`) and `static/backstage.js` (`seriesForDate`).
 - Color of the Year takes the first post day Dec 1–14 in a year without one.
-- Existing posts Dec 14–18 kept as they were ("keep the post schedule for now"); Dec 15 and 17 fall between post days.
+- The drafts first made for Dec 14–18 were on consecutive days, so the calendar still showed a post daily. On Dec 11 Shivani OK'd moving them onto the cadence: Breton → Dec 16, Two shows one aqua → Dec 18, French minimal → Dec 20, Office holiday party → Dec 22 (open Needs shifted the same number of days), and `cadence_start` → 2026-12-14 so they line up with their turns. Next open slot: Thu Dec 24, Color Formula.
 - `/draft-week <date>` now plans the 7 days from that date (3–4 posts); `plan --days N` for longer.
 - `migrate_cadence.py` swapped weekday → rotation on existing rows and saved `cadence_start` (run on local and Neon).
 - **Needs queue previews:** each Need shows the slide it's about (renderer now saves `slide` on Needs; older ones are matched by their "Photo:"/"Write:" text), or the post's slides as a strip. Click opens the slides.

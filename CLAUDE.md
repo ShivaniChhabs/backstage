@@ -21,4 +21,4 @@ The content tool for **What Should I Wear** (@whatshouldiwear.app), an outfit an
 
 ## Schedule
 
-One post **every other day, weekends included**, from the `cadence_start` setting (default 2026-12-20). Series have no weekday: they take turns by their `rotation` number (1 Color Formula, 2 Style or Color History, 3 Runway Reference, 4 Style Influence Code, 5 Weekly Challenge / Outfit Repeater alternating). Color of the Year takes the first post day from Dec 1 to 14. The rule is in `slides/week.py` (`Cadence`) and `static/backstage.js` (`seriesForDate`); change both together.
+One post **every other day, weekends included**, from the `cadence_start` setting (default 2026-12-14). Series have no weekday: they take turns by their `rotation` number (1 Color Formula, 2 Style or Color History, 3 Runway Reference, 4 Style Influence Code, 5 Weekly Challenge / Outfit Repeater alternating). Color of the Year takes the first post day from Dec 1 to 14. The rule is in `slides/week.py` (`Cadence`) and `static/backstage.js` (`seriesForDate`); change both together.

@@ -75,7 +75,7 @@ class TestWeek(unittest.TestCase):
         self.assertEqual(cad.series_for(start + timedelta(days=2 * 9)), "Outfit Repeater")
         self.assertEqual(cad.series_for(start + timedelta(days=2 * 14)), "Weekly Challenge")
         self.assertIsNone(cad.series_for(start + timedelta(days=1)))          # not a post day
-        self.assertEqual(cad.series_for(start - timedelta(days=2)), "Outfit Repeater")  # before the start too
+        self.assertIsNone(cad.series_for(start - timedelta(days=2)))          # nothing before the start
 
     def test_existing_posts_skip_and_carry_the_app_slide(self):
         cad = week.cadence(self.api)

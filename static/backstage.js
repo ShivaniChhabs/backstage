@@ -116,14 +116,15 @@ function changeMonth(delta) {
 // cadence_start setting. Same rule as slides/week.py Cadence: post day k takes turn
 // k of the rotation (series by rotation number); series sharing a number alternate.
 const CADENCE_DAYS = 2;
-const DEFAULT_CADENCE_START = '2026-12-20';
+const DEFAULT_CADENCE_START = '2026-12-14';
 let cadenceStart = DEFAULT_CADENCE_START;
 
 function daysBetween(a, b) { return Math.round((b - a) / 864e5); }
 function mod(n, m) { return ((n % m) + m) % m; }
 
-function isPostDay(date) {
-  return mod(daysBetween(parseDate(cadenceStart), date), CADENCE_DAYS) === 0;
+function isPostDay(date) {   // on or after the start, every other day; nothing before the start
+  const d = daysBetween(parseDate(cadenceStart), date);
+  return d >= 0 && mod(d, CADENCE_DAYS) === 0;
 }
 
 function seriesForDate(date) {

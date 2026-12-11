@@ -28,7 +28,7 @@ ASSET_KINDS = ["Nature photo", "Fabric photo", "Archive image", "Handwriting", "
 # order; series that share a number alternate in that turn. "Annual" = Color of the Year.
 ROTATION = ["1", "2", "3", "4", "5", "6", "7", "8", "Annual"]
 CADENCE_DAYS = 2
-DEFAULT_CADENCE_START = "2026-12-20"   # a post day that starts the rotation (setting: cadence_start)
+DEFAULT_CADENCE_START = "2026-12-14"   # a post day that starts the rotation (setting: cadence_start)
 
 # The 8 fun-fact rules (content-bible/facts-and-tips.md). Facts.rule_check maps key → bool.
 FACT_RULES = [

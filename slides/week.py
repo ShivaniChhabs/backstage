@@ -1,7 +1,7 @@
 """
 slides/week.py — the tools /draft-week uses
 ============================================
-    .venv/bin/python -m slides.week plan 2026-12-20     # post slots in the 7 days from then, as JSON
+    .venv/bin/python -m slides.week plan 2026-12-24     # post slots in the 7 days from then, as JSON
     .venv/bin/python -m slides.week library             # what's verified and usable, as JSON
     .venv/bin/python -m slides.week draft FILE --check  # check a drafted post, change nothing
     .venv/bin/python -m slides.week draft FILE          # check, render, create post + Needs
@@ -63,7 +63,8 @@ class Cadence:
         self.turns = [[s["name"] for s in ordered if s.get("rotation") == n] for n in nums]
 
     def is_slot(self, day):
-        return (day - self.start).days % self.every == 0
+        """A post day: on or after the start, every `every` days. Nothing before the start."""
+        return day >= self.start and (day - self.start).days % self.every == 0
 
     def series_for(self, day):
         """Series for a post day (None when there's no rotation or it isn't a post day)."""

@@ -2,7 +2,7 @@
 
 **One post every other day, weekends included** (decided Dec 10, 2026), plus Color of the Year once a year. Series aren't tied to weekdays: they take turns in a fixed rotation, so the five turns come round every 10 days. Each series has a fixed set of slide templates (see `slides/build.py` for the content each takes).
 
-The schedule is counted from the `cadence_start` setting (default Sun Dec 20, 2026, a Color Formula day) and depends only on the date, so moving or skipping one post never reshuffles the rest. The order lives in each Series' `rotation` number; series that share a number alternate each time that turn comes round. Posts already on the calendar from before the switch (Dec 14–18, 2026) stay where they are.
+The schedule is counted from the `cadence_start` setting (Mon Dec 14, 2026: turn 1, taken that year by Color of the Year) and depends only on the date, so moving or skipping one post never reshuffles the rest. The order lives in each Series' `rotation` number; series that share a number alternate each time that turn comes round.
 
 **Every other post ends with the hang-tag app slide** (`app-tag`, "Try this formula on your own closet"), alternating post by post and carrying on from the last post.
 
