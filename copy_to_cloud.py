@@ -69,9 +69,10 @@ def main(argv):
         raise SystemExit(f"Local files missing from uploads/: {', '.join(missing)}")
 
     import db   # connects to DATABASE_URL (Neon) at import
-    db.init_db()
-    with db.engine.connect() as conn:
-        existing = conn.execute(db.text("SELECT COUNT(*) FROM records")).scalar()
+    with db.engine.connect() as conn:   # read-only until --apply
+        has_table = conn.execute(db.text(
+            "SELECT to_regclass('public.records') IS NOT NULL")).scalar()
+        existing = conn.execute(db.text("SELECT COUNT(*) FROM records")).scalar() if has_table else 0
     tables = {}
     for _, tid, _ in rows:
         tables[tid] = tables.get(tid, 0) + 1
@@ -83,6 +84,7 @@ def main(argv):
         print("Dry run: nothing written. Re-run with --apply.")
         return
 
+    db.init_db()
     cache = {}
     for rid, tid, fields in rows:
         db.upsert_record(tid, rid, rewrite(fields, cloud_upload, cache))
