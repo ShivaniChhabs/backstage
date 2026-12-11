@@ -549,6 +549,9 @@ function renderPostDetail() {
           <div class="bs-field" style="flex:1.3"><label>Series</label><select id="pd-series">${seriesOpts.map(s =>
             `<option value="${escHtml(s)}" ${s === (p.series || '') ? 'selected' : ''}>${escHtml(s || '—')}</option>`).join('')}</select></div>
         </div>
+        <div class="bs-field"><label><span>Cover type</span><span class="bs-muted">${escHtml(coverTypeHint(p))}</span></label>
+          <select id="pd-cover">${['', ...COVER_TYPES].map(c =>
+            `<option value="${c}" ${c === (p.cover_type || '') ? 'selected' : ''}>${c ? escHtml(COVER_TYPE_LABELS[c]) : '—'}</option>`).join('')}</select></div>
         <div class="bs-field"><label>Formula</label>
           <select id="pd-formula"><option value="">—</option>${BS.formulas.map(fm => {
             const blockers = formulaBlockers(fm);
@@ -581,6 +584,20 @@ function renderPostDetail() {
     </div>`;
 }
 
+// Cover types (visual-playbook.md, Dec 11 audit). Never the same one twice in a row.
+const COVER_TYPES = ['photo', 'type', 'flat-lay', 'fabric', 'collage'];
+const COVER_TYPE_LABELS = { photo: 'Photo (fills 70%+)', type: 'Type only', 'flat-lay': 'Flat lay / hanger',
+                            fabric: 'Fabric close-up', collage: 'Collage (2 to 4 photos)' };
+function coverTypeHint(p) {
+  if (!p.post_date) return '';
+  const dated = BS.posts.filter(x => x.post_date && x._id !== p._id).sort((a, b) => a.post_date.localeCompare(b.post_date));
+  const prev = [...dated].reverse().find(x => x.post_date < p.post_date);
+  const next = dated.find(x => x.post_date > p.post_date);
+  const same = [prev, next].filter(x => x && x.cover_type && x.cover_type === p.cover_type);
+  if (same.length) return `same as ${same.map(x => fmtDate(x.post_date)).join(' and ')}: switch one`;
+  return prev && prev.cover_type ? `post before is ${prev.cover_type}` : '';
+}
+
 function onCaptionInput() {
   const text = document.getElementById('pd-caption').value;
   document.getElementById('pd-cap-count').textContent = text.length;
@@ -598,6 +615,7 @@ function postFormValues() {
     notes: val('pd-notes'),
     post_date: val('pd-date'),
     series: val('pd-series'),
+    cover_type: val('pd-cover'),
     formula_id: val('pd-formula'),
     fact_ids: ids('fact_ids'),
     tip_ids: ids('tip_ids'),

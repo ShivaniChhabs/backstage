@@ -224,6 +224,10 @@ class TestSeed(Base):
 
 
 class TestPostedAndUpload(Base):
+    def test_cover_type(self):
+        self.assertEqual(self.post("posts", {"title": "c", "cover_type": "collage"})[0], 201)
+        self.assertEqual(self.post("posts", {"title": "c", "cover_type": "poster"})[0], 400)
+
     def test_posted_requires_approved(self):
         pid = self.ok_post("posts", {"title": "Ship it"})
         code, body = self.patch("posts", pid, {"status": "Posted"})

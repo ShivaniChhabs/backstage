@@ -23,6 +23,9 @@ NEED_TYPES = ["Handwriting", "Photo approval", "Joke approval", "Fact check", "O
 NEED_STATUSES = ["Open", "Done"]
 COLOR_SOURCES = ["Measured", "Wada", "Pantone close match", "Brand", "Own photo"]
 TIP_TYPES = ["Color principle", "Fabric fact", "Stylist convention"]
+# Cover types from the Dec 11 audit (content-bible/visual-playbook.md): tag every post with
+# one so saves and shares can be compared by type; never the same type twice in a row.
+COVER_TYPES = ["photo", "type", "flat-lay", "fabric", "collage"]
 ASSET_KINDS = ["Nature photo", "Fabric photo", "Archive image", "Handwriting", "Croquis"]
 # Posts go out every other day, weekends included. Series take turns in rotation
 # order; series that share a number alternate in that turn. "Annual" = Color of the Year.
@@ -67,6 +70,7 @@ CORE_TABLES = [
         "fields": [
             {"name": "title", "type": "text"},
             _sel("series", SERIES_NAMES),
+            _sel("cover_type", COVER_TYPES),
             {"name": "post_date", "type": "date"},
             _sel("status", POST_STATUSES),
             # [{"template": str, "content": {...}, "image_url": "https://..."}], in order
