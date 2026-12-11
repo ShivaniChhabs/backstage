@@ -205,6 +205,12 @@ class TestSeed(Base):
         facts = [f for f in self.get("/api/records/facts")[1] if f["created_by"] == "seed"]
         self.assertEqual(len(facts), 6)
         self.assertEqual(sum(1 for f in facts if f.get("legend")), 1)
+        A.database.save_table_config("series", {**A.CONFIGS["series"], "fields": A.CONFIGS["series"]["fields"]
+                                                + [{"name": "weekday", "type": "text"}, {"name": "mine", "type": "text"}]})
+        A._load_all_tables()
+        names = [f["name"] for f in A.CONFIGS["series"]["fields"]]
+        self.assertNotIn("weekday", names)      # retired core field stays gone
+        self.assertIn("mine", names)            # user-added field is kept
         series = self.get("/api/records/series")[1]
         self.assertEqual([s["rotation"] for s in series], ["1", "2", "3", "4", "5", "5", "Annual"])
         needs = [n for n in self.get("/api/records/needs?status=Open")[1]

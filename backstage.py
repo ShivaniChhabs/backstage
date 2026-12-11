@@ -161,6 +161,11 @@ CORE_TABLES = [
 ]
 CORE_IDS = frozenset(tid for tid, _ in CORE_TABLES)
 
+# Core fields that were removed from the code. Saved table configs still list them,
+# and anything a config lists that the code doesn't is treated as a user-added field,
+# so name them here or they come back on the next startup.
+RETIRED_FIELDS = {"series": {"weekday"}}   # Dec 10, 2026: weekday → rotation
+
 # Values filled in on create when the client leaves them out.
 DEFAULTS = {
     "posts": {"status": "Draft"},

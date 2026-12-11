@@ -91,7 +91,9 @@ def _load_all_tables():
     for tid, code_cfg in bs.CORE_TABLES:
         cfg = {**code_cfg, "fields": list(code_cfg["fields"])}
         known = {f["name"] for f in cfg["fields"]}
-        extras = [f for f in stored.get(tid, {}).get("fields", []) if f["name"] not in known]
+        retired = bs.RETIRED_FIELDS.get(tid, set())
+        extras = [f for f in stored.get(tid, {}).get("fields", [])
+                  if f["name"] not in known and f["name"] not in retired]
         cfg["fields"] += extras
         if stored.get(tid) != cfg:
             try:
