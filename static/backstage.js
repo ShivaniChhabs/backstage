@@ -96,6 +96,8 @@ async function loadCalendar() {
   if (calYear === undefined) { calYear = now.getFullYear(); calMonth = now.getMonth(); }
   try {
     await bsLoad('posts', 'series', 'needs');
+    const r = await authFetch('/api/settings/cadence_start');
+    if (r.ok) cadenceStart = (await r.json()).value || DEFAULT_CADENCE_START;
   } catch (e) {
     document.getElementById('cal-root').innerHTML = `<div class="bs-banner">Could not load: ${escHtml(e.message)}</div>`;
     return;
@@ -110,18 +112,38 @@ function changeMonth(delta) {
   renderCalendar();
 }
 
-// Which series belongs in this weekday slot. Fridays alternate between two
-// series: the nearest Friday post that has one of them sets the rhythm.
+// Posting cadence: one post every other day, weekends included, counted from the
+// cadence_start setting. Same rule as slides/week.py Cadence: post day k takes turn
+// k of the rotation (series by rotation number); series sharing a number alternate.
+const CADENCE_DAYS = 2;
+const DEFAULT_CADENCE_START = '2026-12-20';
+let cadenceStart = DEFAULT_CADENCE_START;
+
+function daysBetween(a, b) { return Math.round((b - a) / 864e5); }
+function mod(n, m) { return ((n % m) + m) % m; }
+
+function isPostDay(date) {
+  return mod(daysBetween(parseDate(cadenceStart), date), CADENCE_DAYS) === 0;
+}
+
 function seriesForDate(date) {
-  const options = BS.series.filter(s => s.weekday === DAY_NAMES[date.getDay()]).map(s => s.name);
-  if (options.length <= 1) return options[0] || '';
-  const sameDay = BS.posts.filter(p => p.post_date && options.includes(p.series)
-                                    && parseDate(p.post_date).getDay() === date.getDay());
-  if (!sameDay.length) return options.join(' or ');
-  const dist = p => Math.abs(parseDate(p.post_date) - date);
-  const ref = sameDay.sort((a, b) => dist(a) - dist(b))[0];
-  const weeks = Math.round((date - parseDate(ref.post_date)) / (7 * 864e5));
-  return weeks % 2 === 0 ? ref.series : options.find(n => n !== ref.series);
+  if (!isPostDay(date)) return null;
+  const ordered = [...BS.series].sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  const nums = [...new Set(ordered.map(s => s.rotation).filter(r => /^\d+$/.test(r || '')))]
+    .sort((a, b) => a - b);
+  if (!nums.length) return '';
+  const k = Math.floor(daysBetween(parseDate(cadenceStart), date) / CADENCE_DAYS);
+  const group = ordered.filter(s => s.rotation === nums[mod(k, nums.length)]).map(s => s.name);
+  return group[mod(Math.floor(k / nums.length), group.length)];
+}
+
+// First post day from Dec 1 to 14, where Color of the Year goes.
+function cotyDay(year) {
+  for (let d = 1; d <= 14; d++) {
+    const day = new Date(year, 11, d);
+    if (isPostDay(day)) return isoDate(day);
+  }
+  return `${year}-12-01`;
 }
 
 function renderCalendar() {
@@ -139,28 +161,26 @@ function renderCalendar() {
       <button class="bs-btn" onclick="changeMonth(-1)">&#8249;</button>
       <h2>${MONTHS[calMonth]} ${calYear}</h2>
       <button class="bs-btn" onclick="changeMonth(1)">&#8250;</button>
-      <span class="bs-muted">Click a post to open it, or an empty slot to start a draft.</span>
+      <span class="bs-muted">A post every other day. Click a post to open it, or an empty slot to start a draft.</span>
     </div>`;
 
   if (calMonth === 11) {
     const coty = BS.posts.find(p => p.series === 'Color of the Year' && (p.post_date || '').startsWith(`${calYear}-12`));
     html += `<div class="bs-banner">Color of the Year is due early this month. ${coty
       ? `Planned: <a href="#" onclick="openPostDetail('${coty._id}');return false">${escHtml(postLabel(coty))}</a>, ${fmtDate(coty.post_date)}.`
-      : `<a href="#" onclick="newPostForSlot('${calYear}-12-0${[1,2,3,4,5,6,7].find(d => new Date(calYear, 11, d).getDay() % 6 !== 0)}','Color of the Year');return false">Start a draft</a>.`}</div>`;
+      : `<a href="#" onclick="newPostForSlot('${cotyDay(calYear)}','Color of the Year');return false">Start a draft</a> for ${fmtDate(cotyDay(calYear))}.`}</div>`;
   }
 
   html += '<div class="bs-cal-grid">';
-  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].forEach(d => html += `<div class="bs-cal-head">${d}</div>`);
-  const weekend = [];
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(d => html += `<div class="bs-cal-head">${d}</div>`);
   for (let d = new Date(start); d <= last || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
     const iso = isoDate(d);
     const inMonth = d.getMonth() === calMonth;
-    if (d.getDay() === 0 || d.getDay() === 6) {
-      if (inMonth) (byDate[iso] || []).forEach(p => weekend.push(p));
-      continue;
-    }
     const posts = byDate[iso] || [];
-    html += `<div class="bs-cal-day${inMonth ? '' : ' outside'}${iso === todayIso ? ' today' : ''}">
+    const postDay = isPostDay(d);
+    const slot = !posts.length && inMonth && postDay && iso >= todayIso;   // no draft slots in the past
+    const empty = !posts.length && !slot;
+    html += `<div class="bs-cal-day${inMonth ? '' : ' outside'}${iso === todayIso ? ' today' : ''}${postDay ? '' : ' rest'}${empty ? ' empty' : ''}">
       <div class="bs-cal-num"><span>${DAY_NAMES[d.getDay()]} ${d.getDate()}</span></div>`;
     posts.forEach(p => {
       const open = openNeedsFor(p._id).length;
@@ -172,19 +192,14 @@ function renderCalendar() {
         </div>
       </div>`;
     });
-    if (!posts.length && inMonth) {
-      const series = seriesForDate(d);
-      const arg = series.includes(' or ') ? '' : series;
-      html += `<button class="bs-cal-slot" onclick="newPostForSlot('${iso}','${escHtml(arg)}')">
+    if (slot) {
+      const series = seriesForDate(d) || '';
+      html += `<button class="bs-cal-slot" onclick="newPostForSlot('${iso}','${escHtml(series)}')">
         ${escHtml(series || 'No series')}<span>+ draft</span></button>`;
     }
     html += '</div>';
   }
   html += '</div>';
-  if (weekend.length) {
-    html += `<div class="bs-weekend">Weekend posts this month: ${weekend.map(p =>
-      `<a href="#" onclick="openPostDetail('${p._id}');return false">${escHtml(postLabel(p))}</a> (${fmtDate(p.post_date)})`).join(', ')}</div>`;
-  }
   root.innerHTML = html;
 }
 
@@ -253,6 +268,33 @@ async function loadNeedsQueue() {
   renderNeedsQueue();
 }
 
+// Which slide a Need is about: the renderer saves it as need.slide. Older Needs
+// ("Photo: moss on stone", "Write: trust the suede") are matched by their text.
+function needSlideIndex(n, slides) {
+  if (n.slide && slides[n.slide - 1]) return n.slide - 1;
+  const m = /^(?:Photo|Write): (.+)$/.exec(n.ask || '');
+  if (!m) return -1;
+  const want = m[1].trim();
+  return slides.findIndex(s => JSON.stringify(s.content || {}).includes(JSON.stringify(want).slice(1, -1)));
+}
+
+// The slide the Need is about, or the whole post as a strip when it isn't tied to one slide.
+function needPreviewHtml(n, post) {
+  const slides = (post && Array.isArray(post.slides) ? post.slides : []).filter(s => s.image_url);
+  if (!slides.length) return '';
+  const urls = JSON.stringify(slides.map(s => s.image_url));
+  const at = needSlideIndex(n, slides);
+  if (at >= 0) {
+    return `<div class="bs-need-preview" title="Open the slides">
+      <img src="${escHtml(slides[at].image_url)}" alt="Slide ${at + 1}" loading="lazy"
+        onclick="openLightbox(${escHtml(urls)}, ${at})">
+      <span>Slide ${at + 1} of ${slides.length}</span></div>`;
+  }
+  return `<div class="bs-need-preview strip" title="Open the slides">${slides.map((s, i) =>
+    `<img src="${escHtml(s.image_url)}" alt="Slide ${i + 1}" loading="lazy" onclick="openLightbox(${escHtml(urls)}, ${i})">`).join('')}
+    <span>${slides.length} slide${slides.length > 1 ? 's' : ''}</span></div>`;
+}
+
 function renderNeedsQueue() {
   const todayIso = isoDate(new Date());
   const open = BS.needs.filter(n => n.status === 'Open').sort((a, b) =>
@@ -270,7 +312,7 @@ function renderNeedsQueue() {
     const overdue = n.due_date && n.due_date < todayIso;
     const isApproval = n.type === 'Photo approval' || n.type === 'Joke approval';
     const needsPhoto = n.type === 'Handwriting';
-    html += `<div class="bs-need" id="need-${n._id}">
+    html += `<div class="bs-need" id="need-${n._id}">${needPreviewHtml(n, post)}<div class="bs-need-main">
       <div class="bs-need-top">
         <span class="bs-chip">${escHtml(n.type || 'Other')}</span>
         ${n.due_date ? `<span class="bs-chip${overdue ? ' overdue' : ''}">Due ${fmtDate(n.due_date)}</span>` : ''}
@@ -288,7 +330,7 @@ function renderNeedsQueue() {
           ${isApproval ? 'Approve' : 'Done'}</button>
         <span class="bs-msg" id="need-msg-${n._id}"></span>
       </div>
-    </div>`;
+    </div></div>`;
   });
 
   if (done.length) {

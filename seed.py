@@ -60,15 +60,15 @@ FACTS = [
 ]
 
 SERIES = [
-    ("Color Formula", "Mon", "formula", "Ratio, fabric per color, and a skip line."),
-    ("Style or Color History", "Tue", "history",
+    ("Color Formula", "1", "formula", "Ratio, fabric per color, and a skip line."),
+    ("Style or Color History", "2", "history",
      "Journal layout, one fun fact, sources line."),
-    ("Runway Reference", "Wed", "runway",
+    ("Runway Reference", "3", "runway",
      "Two looks as notebook-paper breakdown cards plus a croquis template. "
      "Official photos only linked in the caption, never reposted."),
-    ("Style Influence Code", "Thu", "influence", "Silhouette, fabrics, key pieces. Go subtle."),
-    ("Weekly Challenge", "Fri", "play", "Alternates weekly with Outfit Repeater."),
-    ("Outfit Repeater", "Fri", "repeater", "Closet rescue. Alternates weekly with Weekly Challenge."),
+    ("Style Influence Code", "4", "influence", "Silhouette, fabrics, key pieces. Go subtle."),
+    ("Weekly Challenge", "5", "play", "Shares turn 5 with Outfit Repeater; they alternate."),
+    ("Outfit Repeater", "5", "repeater", "Closet rescue. Shares turn 5 with Weekly Challenge; they alternate."),
     ("Color of the Year", "Annual", "coty", "Early December, when Pantone announces."),
 ]
 
@@ -135,7 +135,7 @@ def main():
     for name, day, tset, desc in SERIES:
         if name not in series:
             series[name] = _create("series", {
-                "name": name, "weekday": day, "template_set": tset, "description": desc}, counts)
+                "name": name, "rotation": day, "template_set": tset, "description": desc}, counts)
 
     # Gaps become Needs rows, never invented values.
     needs = _existing("needs", "ask")

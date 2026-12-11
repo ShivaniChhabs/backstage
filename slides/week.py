@@ -1,7 +1,7 @@
 """
 slides/week.py — the tools /draft-week uses
 ============================================
-    .venv/bin/python -m slides.week plan 2026-12-14     # the week's slots, as JSON
+    .venv/bin/python -m slides.week plan 2026-12-20     # post slots in the 7 days from then, as JSON
     .venv/bin/python -m slides.week library             # what's verified and usable, as JSON
     .venv/bin/python -m slides.week draft FILE --check  # check a drafted post, change nothing
     .venv/bin/python -m slides.week draft FILE          # check, render, create post + Needs
@@ -27,6 +27,7 @@ import sys
 import tempfile
 from datetime import date, timedelta
 
+from backstage import CADENCE_DAYS, DEFAULT_CADENCE_START
 from slides.build import BANNED, Library, SlideError
 from slides.render import LIB_TABLES, ROOT, Api, _report, due_for, publish, render_slides
 
@@ -39,8 +40,6 @@ SERIES_TEMPLATES = {
     "Outfit Repeater": ["repeater-cover", "repeater-ways"],
     "Color of the Year": ["coty-cover", "formula-fabrics"],
 }
-FRIDAY = ("Weekly Challenge", "Outfit Repeater")
-DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
 NEED_TYPES = ["Handwriting", "Photo approval", "Joke approval", "Fact check", "Other"]
 
 
@@ -49,45 +48,67 @@ def _posts(api):
 
 
 # ── plan ──────────────────────────────────────────────────────────────────────
+# One post every CADENCE_DAYS days, weekends included, counted from the
+# cadence_start setting. Slot k (k = 0 on cadence_start) takes the k-th turn of
+# the rotation: series ordered by their rotation number, cycling. Series that
+# share a number alternate each time that turn comes round, in table order.
+# The schedule is fixed by date, not by what got posted, so the calendar and
+# /draft-week always agree and moving one post never reshuffles the rest.
 
-def friday_series(day, posts):
-    """Alternate weekly from the nearest Friday post that has one of the two series."""
-    fridays = [p for p in posts if p.get("series") in FRIDAY]
-    if not fridays:
-        return FRIDAY[0]
-    ref = min(fridays, key=lambda p: abs((date.fromisoformat(p["post_date"]) - day).days))
-    weeks = round((day - date.fromisoformat(ref["post_date"])).days / 7)
-    return ref["series"] if weeks % 2 == 0 else next(s for s in FRIDAY if s != ref["series"])
+class Cadence:
+    def __init__(self, series, start=DEFAULT_CADENCE_START, every=CADENCE_DAYS):
+        self.start, self.every = date.fromisoformat(start), every
+        ordered = sorted(series, key=lambda s: s.get("created_at") or "")
+        nums = sorted({s["rotation"] for s in ordered if str(s.get("rotation", "")).isdigit()}, key=int)
+        self.turns = [[s["name"] for s in ordered if s.get("rotation") == n] for n in nums]
+
+    def is_slot(self, day):
+        return (day - self.start).days % self.every == 0
+
+    def series_for(self, day):
+        """Series for a post day (None when there's no rotation or it isn't a post day)."""
+        if not self.turns or not self.is_slot(day):
+            return None
+        k = (day - self.start).days // self.every
+        group = self.turns[k % len(self.turns)]
+        return group[(k // len(self.turns)) % len(group)]
 
 
-def plan(start, api):
-    d = date.fromisoformat(start)
-    monday = d - timedelta(days=d.weekday())
+def cadence(api):
+    start = api.call("GET", "/api/settings/cadence_start").get("value") or DEFAULT_CADENCE_START
+    return Cadence(api.call("GET", "/api/records/series"), start)
+
+
+def plan(start, api, days=7):
+    first = date.fromisoformat(start)
+    end = first + timedelta(days=days)
+    cad = cadence(api)
     posts = _posts(api)
     by_date = {}
     for p in posts:
         by_date.setdefault(p["post_date"], []).append(p)
-    series_by_day = {s["weekday"]: s["name"] for s in api.call("GET", "/api/records/series")
-                     if s.get("weekday") in DAYS and s["name"] not in FRIDAY}
 
-    # The app slide alternates post by post, carrying on from the last post before this week.
-    before = sorted((p for p in posts if p["post_date"] < monday.isoformat()), key=lambda p: p["post_date"])
+    # The app slide alternates post by post, carrying on from the last post before this window.
+    before = sorted((p for p in posts if p["post_date"] < first.isoformat()), key=lambda p: p["post_date"])
     app_next = not before[-1].get("app_slide") if before else True
 
-    # Color of the Year goes out early December: take the first Monday slot from Dec 1 to 14
-    # if no post this year has it yet.
-    coty_done = any(p.get("series") == "Color of the Year" and p["post_date"][:4] == str(monday.year)
-                    for p in posts)
+    # Color of the Year goes out early December: it takes the first post day from Dec 1 to 14
+    # in a year with no Color of the Year post yet.
+    coty_years = {p["post_date"][:4] for p in posts if p.get("series") == "Color of the Year"}
 
-    days = []
-    for i, name in enumerate(DAYS):
-        day = monday + timedelta(days=i)
+    slots, off = [], []
+    for i in range(days):
+        day = first + timedelta(days=i)
         iso = day.isoformat()
         existing = by_date.get(iso, [])
-        series = friday_series(day, posts) if name == "Fri" else series_by_day.get(name)
-        if name == "Mon" and not coty_done and day.month == 12 and day.day <= 14:
+        if not cad.is_slot(day):
+            off += [f"{iso}: {p.get('title') or 'untitled'} ({p.get('series')}, {p['_id']})" for p in existing]
+            continue
+        series = cad.series_for(day)
+        if day.month == 12 and day.day <= 14 and str(day.year) not in coty_years:
             series = "Color of the Year"
-        slot = {"date": iso, "weekday": name, "series": series,
+            coty_years.add(str(day.year))
+        slot = {"date": iso, "weekday": day.strftime("%a"), "series": series,
                 "templates": SERIES_TEMPLATES.get(series, []) + (["app-tag"] if app_next else []),
                 "app_slide": app_next}
         if existing:
@@ -96,8 +117,12 @@ def plan(start, api):
             app_next = not existing[-1].get("app_slide")
         else:
             app_next = not app_next
-        days.append(slot)
-    return {"week_of": monday.isoformat(), "days": days}
+        slots.append(slot)
+    out = {"from": first.isoformat(), "to": (end - timedelta(days=1)).isoformat(),
+           "every_days": cad.every, "cadence_start": cad.start.isoformat(), "slots": slots}
+    if off:
+        out["posts_off_cadence"] = off
+    return out
 
 
 # ── library ───────────────────────────────────────────────────────────────────
@@ -295,7 +320,7 @@ def draft(path, check_only=False):
         link = {}
     out_dir = tempfile.mkdtemp(prefix="draft-")
     res = render_slides(d.get("slides") or [], lib, out_dir) if d.get("slides") else \
-        {"files": [], "errors": [], "warnings": [], "needs": []}
+        {"files": [], "errors": [], "warnings": [], "needs": [], "slide_of": {}}
     res["errors"] = errors + res["errors"]
     _report(res)
     if res["errors"]:
@@ -309,7 +334,8 @@ def draft(path, check_only=False):
     pid = api.call("POST", "/api/records/posts", post)["id"]
     try:
         opened = publish(api, pid, post["slides"], res["files"],
-                         res["needs"] + [(n["type"], n["ask"]) for n in d.get("needs") or []], [], post["post_date"])
+                         res["needs"] + [(n["type"], n["ask"]) for n in d.get("needs") or []], [], post["post_date"],
+                         res["slide_of"])
     except SystemExit as e:
         sys.exit(f"{e}\nThe post {pid} was created but its slides were not saved. "
                  f"Run: .venv/bin/python -m slides.render post {pid}")
@@ -346,7 +372,8 @@ def main():
     ap = argparse.ArgumentParser(description="Tools for /draft-week")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan")
-    p.add_argument("start", help="any date in the week, YYYY-MM-DD")
+    p.add_argument("start", help="first day to plan, YYYY-MM-DD")
+    p.add_argument("--days", type=int, default=7, help="how many days to plan (default 7)")
     sub.add_parser("library")
     p = sub.add_parser("draft")
     p.add_argument("file")
@@ -355,7 +382,7 @@ def main():
     p.add_argument("file")
     a = ap.parse_args()
     if a.cmd == "plan":
-        print(json.dumps(plan(a.start, Api()), indent=1))
+        print(json.dumps(plan(a.start, Api(), a.days), indent=1))
     elif a.cmd == "library":
         print(json.dumps(library(Api()), indent=1, ensure_ascii=False))
     elif a.cmd == "draft":

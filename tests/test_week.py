@@ -7,7 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 _TMP = tempfile.mkdtemp()
 # setdefault: when every suite runs in one process the app is already set up by the first
@@ -47,27 +47,67 @@ class TestWeek(unittest.TestCase):
     def post(self, **f):
         return self.api.call("POST", "/api/records/posts", f)["id"]
 
-    def test_plan_series_and_app_slide(self):
-        p = week.plan("2027-03-03", self.api)       # a Wednesday: plans its Mon–Fri
-        self.assertEqual(p["week_of"], "2027-03-01")
-        self.assertEqual([d["series"] for d in p["days"]],
+    def test_every_other_day_rotation_with_weekends(self):
+        p = week.plan("2027-03-06", self.api, days=10)   # a Saturday
+        dates = [s["date"] for s in p["slots"]]
+        self.assertEqual(len(dates), 5)
+        gaps = {(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in zip(dates, dates[1:])}
+        self.assertEqual(gaps, {2})
+        self.assertTrue(any(date.fromisoformat(d).weekday() >= 5 for d in dates))   # weekends included
+        # five turns in rotation order, starting wherever the window falls
+        order = ["Color Formula", "Style or Color History", "Runway Reference",
+                 "Style Influence Code", "Weekly Challenge", "Outfit Repeater"]
+        names = [s["series"] for s in p["slots"]]
+        self.assertEqual(len(set(names)), 5)
+        self.assertEqual([s["app_slide"] for s in p["slots"]], [True, False, True, False, True])
+        self.assertEqual(p["slots"][0]["templates"][-1], "app-tag")
+        self.assertNotIn("app-tag", p["slots"][1]["templates"])
+        for s in p["slots"]:
+            self.assertEqual(s["templates"][0], week.SERIES_TEMPLATES[s["series"]][0])
+        self.assertTrue(all(n in order for n in names))
+
+    def test_rotation_order_and_shared_turn_alternates(self):
+        cad = week.cadence(self.api)
+        start = cad.start
+        self.assertEqual([cad.series_for(start + timedelta(days=2 * k)) for k in range(5)],
                          ["Color Formula", "Style or Color History", "Runway Reference",
                           "Style Influence Code", "Weekly Challenge"])
-        self.assertEqual([d["app_slide"] for d in p["days"]], [True, False, True, False, True])
-        self.assertEqual(p["days"][0]["templates"][-1], "app-tag")
-        self.assertNotIn("app-tag", p["days"][1]["templates"])
+        self.assertEqual(cad.series_for(start + timedelta(days=2 * 9)), "Outfit Repeater")
+        self.assertEqual(cad.series_for(start + timedelta(days=2 * 14)), "Weekly Challenge")
+        self.assertIsNone(cad.series_for(start + timedelta(days=1)))          # not a post day
+        self.assertEqual(cad.series_for(start - timedelta(days=2)), "Outfit Repeater")  # before the start too
 
-    def test_friday_alternates_and_existing_posts_skip(self):
-        self.post(title="Repeat", series="Outfit Repeater", post_date="2027-04-09", app_slide=True)
-        p = week.plan("2027-04-12", self.api)
-        self.assertEqual(p["days"][4]["series"], "Weekly Challenge")
-        self.assertFalse(p["days"][0]["app_slide"])     # carries on from the last post
-        self.assertEqual(week.plan("2027-04-19", self.api)["days"][4]["series"], "Outfit Repeater")
-        self.assertIn("skip", week.plan("2027-04-09", self.api)["days"][4])
+    def test_existing_posts_skip_and_carry_the_app_slide(self):
+        cad = week.cadence(self.api)
+        day = cad.start + timedelta(days=200)
+        self.post(title="Here", series="Runway Reference", post_date=day.isoformat(), app_slide=True)
+        self.post(title="Off", series="Runway Reference", post_date=(day + timedelta(days=1)).isoformat())
+        p = week.plan(day.isoformat(), self.api, days=4)
+        self.assertIn("skip", p["slots"][0])
+        self.assertFalse(p["slots"][1]["app_slide"])
+        self.assertEqual(len(p["posts_off_cadence"]), 1)
 
     def test_color_of_the_year_in_early_december(self):
-        self.assertEqual(week.plan("2027-12-06", self.api)["days"][0]["series"], "Color of the Year")
-        self.assertEqual(week.plan("2027-12-20", self.api)["days"][0]["series"], "Color Formula")
+        p = week.plan("2027-12-01", self.api, days=14)
+        self.assertEqual(p["slots"][0]["series"], "Color of the Year")
+        self.assertEqual(sum(s["series"] == "Color of the Year" for s in p["slots"]), 1)
+        self.assertNotIn("Color of the Year", [s["series"] for s in week.plan("2027-12-15", self.api)["slots"]])
+
+    def test_publish_records_the_slide_a_need_is_about(self):
+        from slides.render import publish
+
+        class Up(FakeApi):
+            def upload(self, path):
+                return "https://res.cloudinary.com/x/" + os.path.basename(path)
+        api = Up()
+        pid = self.post(title="P", post_date="2031-01-01")
+        slides = [{"template": "a", "content": {}}, {"template": "b", "content": {}}]
+        publish(api, pid, slides, ["/t/1.png", "/t/2.png"],
+                [("Handwriting", "Write: hi"), ("Other", "general")], [], "2031-01-01",
+                {"Write: hi": 2})
+        needs = {n["ask"]: n for n in api.call("GET", "/api/records/needs") if n.get("post_id") == pid}
+        self.assertEqual(needs["Write: hi"]["slide"], 2)
+        self.assertNotIn("slide", needs["general"])
 
     def test_copy_rules(self):
         self.assertEqual(week.check_copy(GOOD, []), [])

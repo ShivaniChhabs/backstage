@@ -206,8 +206,7 @@ class TestSeed(Base):
         self.assertEqual(len(facts), 6)
         self.assertEqual(sum(1 for f in facts if f.get("legend")), 1)
         series = self.get("/api/records/series")[1]
-        self.assertEqual([s["weekday"] for s in series],
-                         ["Mon", "Tue", "Wed", "Thu", "Fri", "Fri", "Annual"])
+        self.assertEqual([s["rotation"] for s in series], ["1", "2", "3", "4", "5", "5", "Annual"])
         needs = [n for n in self.get("/api/records/needs?status=Open")[1]
                  if n["created_by"] == "seed"]
         self.assertEqual(len(needs), 7)

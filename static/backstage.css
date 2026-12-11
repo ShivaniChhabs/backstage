@@ -29,7 +29,7 @@
 }
 
 /* ── Calendar ── */
-.bs-cal-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.bs-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .bs-cal-head { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
                color: #8e8e93; padding: 0 4px 2px; }
 .bs-cal-day {
@@ -38,6 +38,8 @@
 }
 .bs-cal-day.outside { background: transparent; border-style: dashed; opacity: .45; }
 .bs-cal-day.today { border: 2px solid var(--ink); }
+/* Days between posts: quiet, but still show a post if one is there */
+.bs-cal-day.rest { background: #faf8f3; }
 .bs-cal-num { font-size: 12px; font-weight: 600; color: #6b6b6b; display: flex; justify-content: space-between; }
 .bs-cal-post { cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .bs-cal-post:hover .bs-thumb { outline: 2px solid var(--pen); }
@@ -61,11 +63,11 @@ div.bs-thumb {
 .bs-cal-slot span { font-size: 11px; }
 .bs-needs-dot { background: #fde2dc; color: #9a3412; font-size: 10px; font-weight: 700;
                 border-radius: 8px; padding: 0 6px; }
-.bs-weekend { margin-top: 12px; font-size: 12px; color: #6b6b6b; }
 
 @media (max-width: 760px) {
   .bs-cal-grid { grid-template-columns: 1fr; }
   .bs-cal-head, .bs-cal-day.outside { display: none; }
+  .bs-cal-day.empty { display: none; }   /* phones list only posts and open slots */
   .bs-cal-day { min-height: 0; flex-direction: row; align-items: flex-start; }
   .bs-cal-num { flex-direction: column; min-width: 44px; }
   .bs-cal-post { flex-direction: row; flex: 1; }
@@ -95,7 +97,7 @@ div.bs-thumb {
 /* ── Needs queue ── */
 .bs-needs { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .bs-need { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
-           display: flex; flex-direction: column; gap: 10px; }
+           display: flex; gap: 16px; align-items: flex-start; }
 .bs-need-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
 .bs-chip { background: #f0efea; border-radius: 4px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
 .bs-chip.overdue { background: #fde2dc; color: #9a3412; }
@@ -105,6 +107,19 @@ div.bs-thumb {
 .bs-need-upload { display: flex; gap: 10px; align-items: flex-end; }
 .bs-need-upload img { max-height: 160px; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); }
 .bs-file { display: none; }
+/* Slide preview on each Need: the slide it's about, or the post's slides as a strip */
+.bs-need-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.bs-need-preview { flex: 0 0 132px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #6b6b6b; }
+.bs-need-preview img { width: 132px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px;
+  border: 1px solid var(--line); cursor: zoom-in; background: #f3efe6; }
+.bs-need-preview.strip { flex-direction: row; flex-wrap: wrap; flex-basis: 132px; gap: 4px; }
+.bs-need-preview.strip img { width: 40px; }
+.bs-need-preview.strip span { flex-basis: 100%; }
+@media (max-width: 640px) {
+  .bs-need { flex-direction: column; }
+  .bs-need-preview { flex-basis: auto; }
+  .bs-need-preview img { width: 112px; }
+}
 .bs-done-list { font-size: 12px; color: #6b6b6b; }
 .bs-done-list li { margin: 4px 0 4px 18px; }
 

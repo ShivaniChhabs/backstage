@@ -6,7 +6,8 @@ slides/render.py — render slides to 1080×1350 PNGs, on a Mac
     .venv/bin/python -m slides.render post <post_id> --dry-run   # only write renders/<post_id>/
 
 `post` talks to Backstage over its API: BACKSTAGE_URL (default
-http://127.0.0.1:5000) and BACKSTAGE_KEY (default: the first key in API_KEYS).
+http://127.0.0.1:5050; .env points it at the live site) and BACKSTAGE_KEY
+(default: the first key in API_KEYS).
 Images go through POST /api/upload, so Cloudinary credentials stay on the server.
 If any slide breaks a layout rule nothing is uploaded.
 """
@@ -32,7 +33,7 @@ LIB_TABLES = ["colors", "formulas", "facts", "tips", "assets"]
 
 def render_slides(slides, lib, out_dir):
     """[{template, content}] → {files, errors, warnings, needs}. Writes PNGs to out_dir."""
-    result = {"files": [], "errors": [], "warnings": [], "needs": []}
+    result = {"files": [], "errors": [], "warnings": [], "needs": [], "slide_of": {}}
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(HERE, "checks.js")) as f:
         checks = f.read()
@@ -62,7 +63,10 @@ def render_slides(slides, lib, out_dir):
             found = page.evaluate(checks)
             result["errors"] += [f"{where}: {e}" for e in found["errors"]]
             result["warnings"] += [f"{where}: {e}" for e in found["warnings"]]
-            result["needs"] += [n for n in needs if n not in result["needs"]]
+            for n in needs:
+                if n not in result["needs"]:
+                    result["needs"].append(n)
+                    result["slide_of"][n[1]] = i
             if (s.get("content") or {}).get("formula"):
                 for a, b, d in weak_pairs(lib.formula(s["content"]["formula"])[1]):
                     msg = f"{a} and {b} are close in lightness ({d} apart), hard to tell apart on a phone"
@@ -126,7 +130,8 @@ def render_post(post_id, dry_run=False, force=False):
     if dry_run:
         print(f"Wrote {len(slides)} slides to renders/{post_id}/")
         return res
-    publish(api, post_id, slides, res["files"], res["needs"], needs, post.get("post_date"))
+    publish(api, post_id, slides, res["files"], res["needs"], needs, post.get("post_date"),
+            res["slide_of"])
     print(f"Rendered and saved {len(slides)} slides.")
     return res
 
@@ -140,7 +145,7 @@ def due_for(post_date):
     return max(d, date.today()).isoformat()
 
 
-def publish(api, post_id, slides, files, new_needs, existing_needs, post_date):
+def publish(api, post_id, slides, files, new_needs, existing_needs, post_date, slide_of=None):
     """Upload rendered PNGs, save their URLs on the post, open Needs not already open."""
     out = [dict(s, image_url=api.upload(f)) for s, f in zip(slides, files)]
     api.call("PATCH", f"/api/update/posts/{post_id}", {"fields": {"slides": out}})
@@ -150,6 +155,8 @@ def publish(api, post_id, slides, files, new_needs, existing_needs, post_date):
     for ntype, ask in new_needs:
         if ask not in asked:
             fields = {"type": ntype, "ask": ask, "post_id": post_id}
+            if (slide_of or {}).get(ask):
+                fields["slide"] = slide_of[ask]
             if due_for(post_date):
                 fields["due_date"] = due_for(post_date)
             api.call("POST", "/api/records/needs", fields)

@@ -16,7 +16,7 @@ Forked from: `~/Desktop/Meridian Nutrition/Airtable Dupe` (copied 2026-12-05)
 | 3 | Slide templates (scrapbook style) + local Playwright renderer + Cloudinary upload + layout/contrast checks | ✅ Done 2026-12-08 |
 | 4 | Content Bible drafts in `content-bible/` | ✅ Drafted 2026-12-08, Shivani reviewing |
 | 5 | `/draft-week` Claude Code command, end-to-end against local SQLite | ✅ Done 2026-12-09 |
-| 6 | GitHub repo, Neon, Cloudinary, Vercel, keys (each step needs Shivani's OK) | 🔜 |
+| 6 | GitHub repo, Neon, Cloudinary, Vercel, keys (each step needs Shivani's OK) | ✅ Live 2026-12-10 |
 
 No accounts are needed before Phase 6, except Cloudinary for upload testing (ask first).
 
@@ -34,6 +34,27 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
 - **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
 - **`/draft-week` is written from the brief.** Meridian's `blog.md` command could not be found; no template to copy.
+
+---
+
+## Phase 6 log (2026-12-10)
+
+- **Live:** https://backstagewhatshouldiwear.vercel.app (Vercel, imported from GitHub `ShivaniChhabs/backstage`, private; pushes to `main` deploy). Neon project `backstage` (Postgres 18, pooled endpoint). Cloudinary free plan, uploads in `backstage/uploads`.
+- This Mac's saved GitHub login is **merinu** (Meridian). The `backstage` remote names `ShivaniChhabs@` so git uses her login instead.
+- `copy_to_cloud.py` moved the local DB (69 records, same ids) to Neon and the 10 local photos to Cloudinary. **Neon is now the source of truth**; the local `backstage.db` is a stale test copy.
+- Production has its own `API_KEYS` (shivani, cofounder, claude) in `.env.production` (gitignored, owner-only). `.env` keeps the local keys for the local server, and sets `BACKSTAGE_URL` + `BACKSTAGE_KEY` so `/draft-week` and the renderer write to the live site.
+- `.env` keeps `DATABASE_URL` commented out so the local server never touches Neon. `CLOUDINARY_URL` is on locally; tests blank it.
+- SSL: see Decisions (verified against the real project).
+- Vercel only reads env vars on deploys made after they're saved: first deploy said "API_KEYS not set" until a redeploy.
+
+### Cadence change (Shivani, Dec 10)
+
+- **One post every other day, weekends included.** Series lost their weekday; each has a `rotation` number (1 Color Formula, 2 History, 3 Runway, 4 Influence, 5 Weekly Challenge / Outfit Repeater alternating, Annual = Color of the Year). Post day k from `cadence_start` (setting; default 2026-12-20) takes turn k mod 5. Fixed by date, so moving a post never reshuffles the rest. Same rule in `slides/week.py` (`Cadence`) and `static/backstage.js` (`seriesForDate`).
+- Color of the Year takes the first post day Dec 1–14 in a year without one.
+- Existing posts Dec 14–18 kept as they were ("keep the post schedule for now"); Dec 15 and 17 fall between post days.
+- `/draft-week <date>` now plans the 7 days from that date (3–4 posts); `plan --days N` for longer.
+- `migrate_cadence.py` swapped weekday → rotation on existing rows and saved `cadence_start` (run on local and Neon).
+- **Needs queue previews:** each Need shows the slide it's about (renderer now saves `slide` on Needs; older ones are matched by their "Photo:"/"Write:" text), or the post's slides as a strip. Click opens the slides.
 
 ---
 
@@ -74,7 +95,7 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 ## Phase 2 log (2026-12-05)
 
 - New views live in `static/backstage.js` + `static/backstage.css`; `index.html` keeps the table view and shared helpers. Old calendar/feed code removed (its CSS is still in `index.html`, unused).
-- **Calendar**: Mon–Fri month grid. Empty days show that weekday's series as a "+ draft" slot (creates a Draft with date + series and opens it). Fridays alternate Play Theme / Outfit Repeater from the nearest Friday post; with none yet it says "Play Theme or Outfit Repeater". December shows a Color of the Year banner. Weekend posts are listed under the grid. On phones it becomes a one-column list.
+- **Calendar**: Mon–Sun month grid (changed Dec 10; it was Mon–Fri). Post days (every other day from `cadence_start`) show their rotation series as a "+ draft" slot from today on; days in between are shaded. December shows a Color of the Year banner. On phones it lists only posts and open slots.
 - **Grid preview**: Approved + Posted, newest first, 4:5 tiles in a phone frame; "Approved" badge until posted; pinned post (setting `pinned_post_id`) first; carousel icon for multi-slide posts.
 - **Needs queue**: open Needs by due date (overdue in red), big Upload / Done buttons. "Approve" label for Photo/Joke approval. Handwriting can't be marked Done until a photo is uploaded. Photos are shrunk to 2000px JPEG in the browser before upload. Recently done list with reopen. Sidebar badge shows the open count.
 - **Post detail**: title, date, series, caption (warns on >5 hashtags, em dash, "save this", >2200 chars), Pinterest title (100), X text (280), notes, formula (formulas with unverified colors are disabled and say which color), ratio bar, verified-only facts/tips checklists, assets, app slide, open Needs + add a Need. Save sends only changed fields; server errors show inline.

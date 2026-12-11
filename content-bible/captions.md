@@ -4,7 +4,7 @@
 
 - **Short.** 2 to 5 sentences before the hashtags. The slides carry the detail; the caption gives one reason to swipe or one thing to try.
 - **Line 1 is the hook.** It shows above "more", so it has to work alone. Say the useful thing, not "Happy Monday".
-- **One first-person line about the app** in every caption. Vary it; don't paste the same one weekly.
+- **One first-person line about the app** in every caption. Vary it; don't paste the same one twice in a row.
 - **Max 5 hashtags**, at the end, specific over generic (`#colorformula` over `#fashion`).
 - **No em dashes.** Use a period, comma or colon.
 - **Never "save this"**, "tag a friend", "link in bio!!!" or other engagement begging. "Early access, link in bio" once, plainly, is fine.
@@ -19,7 +19,7 @@
 - "In the app, the weekly challenge gives you a theme like this one and you build the outfit from your own closet."
 - "I made What Should I Wear because I kept buying the same navy sweater. Early access is in my bio."
 
-### Example (Monday, Olive formula)
+### Example (Color Formula, Olive)
 
 > Olive, cream and cognac, in a 60/30/10 split. Put the olive on the biggest piece, the cream close to your face, and let one cognac thing do the finishing.
 >

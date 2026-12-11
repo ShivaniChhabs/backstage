@@ -6,7 +6,7 @@ The rules every What Should I Wear post follows. `/draft-week` reads all of thes
 |---|---|
 | [voice.md](voice.md) | How we sound |
 | [captions.md](captions.md) | Instagram caption, Pinterest title, X text |
-| [series.md](series.md) | The weekly rhythm, which templates each series uses, one example each |
+| [series.md](series.md) | The posting rhythm (every other day, series in rotation), which templates each series uses, one example each |
 | [visual-playbook.md](visual-playbook.md) | Tokens and layout rules for slides |
 | [facts-and-tips.md](facts-and-tips.md) | The 8 fun-fact rules and the three tip types |
 | [ai-phrase-banlist.md](ai-phrase-banlist.md) | Words and patterns that make copy sound generated |

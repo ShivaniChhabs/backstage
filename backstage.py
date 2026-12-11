@@ -24,7 +24,11 @@ NEED_STATUSES = ["Open", "Done"]
 COLOR_SOURCES = ["Measured", "Wada", "Pantone close match", "Brand", "Own photo"]
 TIP_TYPES = ["Color principle", "Fabric fact", "Stylist convention"]
 ASSET_KINDS = ["Nature photo", "Fabric photo", "Archive image", "Handwriting", "Croquis"]
-WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Annual"]
+# Posts go out every other day, weekends included. Series take turns in rotation
+# order; series that share a number alternate in that turn. "Annual" = Color of the Year.
+ROTATION = ["1", "2", "3", "4", "5", "6", "7", "8", "Annual"]
+CADENCE_DAYS = 2
+DEFAULT_CADENCE_START = "2026-12-20"   # a post day that starts the rotation (setting: cadence_start)
 
 # The 8 fun-fact rules (content-bible/facts-and-tips.md). Facts.rule_check maps key → bool.
 FACT_RULES = [
@@ -87,6 +91,7 @@ CORE_TABLES = [
             {"name": "due_date", "type": "date"},
             _sel("status", NEED_STATUSES),
             {"name": "upload", "type": "url"},
+            {"name": "slide", "type": "number"},   # 1-based slide the Need is about, for the preview
         ],
     }),
     ("colors", {
@@ -148,7 +153,7 @@ CORE_TABLES = [
         "name": "Series", "sort": "created_at",
         "fields": [
             {"name": "name", "type": "text"},
-            _sel("weekday", WEEKDAYS),
+            _sel("rotation", ROTATION),
             {"name": "template_set", "type": "text"},
             {"name": "description", "type": "longtext"},
         ],
