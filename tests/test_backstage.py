@@ -12,6 +12,7 @@ import unittest
 _TMP = tempfile.mkdtemp()
 os.environ["BACKSTAGE_DB_PATH"] = os.path.join(_TMP, "test.db")
 os.environ["DATABASE_URL"] = ""   # never touch Neon from tests, even if .env sets it
+os.environ["CLOUDINARY_URL"] = ""  # nor Cloudinary: uploads go to a temp folder
 os.environ["API_KEYS"] = "k-shivani:shivani,k-co:cofounder"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

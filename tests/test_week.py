@@ -13,6 +13,7 @@ _TMP = tempfile.mkdtemp()
 # setdefault: when every suite runs in one process the app is already set up by the first
 os.environ.setdefault("BACKSTAGE_DB_PATH", os.path.join(_TMP, "week.db"))
 os.environ["DATABASE_URL"] = ""
+os.environ["CLOUDINARY_URL"] = ""
 os.environ.setdefault("API_KEYS", "k-shivani:shivani")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
