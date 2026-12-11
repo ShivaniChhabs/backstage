@@ -29,7 +29,7 @@ No accounts are needed before Phase 6, except Cloudinary for upload testing (ask
 - **Chocolate** (Aqua Splash formula) has no hex in the seed list → seed a Needs row, don't invent one.
 - Placeholders `@[YOUR HANDLE]` → `@whatshouldiwear.app`, `[APP NAME]` → What Should I Wear.
 - **Rendering is local**, not on Vercel (Playwright too big for serverless). Web app only displays image URLs.
-- **SSL verification on** for Neon via `certifi` (Airtable Dupe used `CERT_NONE`). Confirm against the real Neon project in Phase 6.
+- **SSL verification on** for Neon via `certifi` (Airtable Dupe used `CERT_NONE`). Confirmed Dec 10 against the real project (Postgres 18, pooled endpoint): the certifi context connects, a context trusting the wrong CA is refused. Testing this on the Mac needs `OPENSSL_X509_TEA_DISABLE=1`, because Apple's system Python falls back to the macOS keychain and accepts certificates anyway. Note: pg8000 with no `ssl_context` uses TLS *without* checking the certificate, so `db.py` must keep passing one.
 
 - **Runway season labels** are written out: "Stella McCartney, Spring 2027" (not "SS27").
 - **GitHub**: new repo `backstage` under `ShivaniChhabs`. Local commits use `ShivaniChhabs <ShivaniChhabs@users.noreply.github.com>`; confirm the email matches the GitHub account before the first push.
