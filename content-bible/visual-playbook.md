@@ -25,7 +25,7 @@ Reference files: `Backstage-kickoff/design-references/` (Brand-Kit and the Scrap
 ## Type
 
 - **Instrument Serif** for headlines (72 to 128 px) and names on cards.
-- **Inter** for body (26 to 32 px), swatch names, hex codes, labels (21 px, uppercase, tracked) and sources (19 px).
+- **Inter** for body (26 to 32 px), swatch names, labels (21 px, uppercase, tracked) and sources (19 px).
 - **Caveat** stands in for Shivani's handwriting until scans exist. Nothing under 19 px: it won't read on a phone.
 
 ## Layout rules
@@ -48,7 +48,10 @@ Reference files: `Backstage-kickoff/design-references/` (Brand-Kit and the Scrap
 - **No commissioned drawings.** Show colors with color-pull swatches. Swatches pulled from several runway looks are labeled "throughout the show" so they don't read as one outfit.
 - **Color names match the photo.** Don't call a color "camel" if there's no camel in the picture; swap the photo instead.
 - **Crop to the detail that proves the point** (zoom in on the water, not the whole beach).
-- **Outfit photos:** subject centered, lighting evened out (no yellow bathroom cast), distracting background items toned down, no mirror edges.
+- **Outfit photos:** Shivani's own mirror and bathroom photos are welcome; they keep the feed real. Light cleanup only: even out the yellow cast, clean mirror spots, crop out the toilet, towel and clutter. The mirror, the bath mat and the phone can stay. Subject centered.
+- **Faces:** crop the face out of mirror shots so the outfit leads. Keep it where a person makes the post feel human: photos others took of her, the intro, night-out shots.
+- **Every post shows at least one real outfit or closet photo** (a look, a hanger shot or a detail), ideally hers.
+- **Fabric close-ups:** when a slide names a fabric (velvet, mohair, satin), show it filling the frame. Free photos (Unsplash, Pexels, Wikimedia public domain) are fine; record the source and license on the Asset.
 - **Tape lightly.** One strip per photo is usually enough.
 - Until a photo is approved, the slide shows a "Photo needed" placeholder and Backstage opens a Need.
 
@@ -56,6 +59,24 @@ Reference files: `Backstage-kickoff/design-references/` (Brand-Kit and the Scrap
 
 - Shivani writes the note on paper, photographs it, and uploads it to the "Write: …" Need. The next render uses the scan in place of Caveat.
 - Dark pen on plain white paper. Photograph just the note, roughly straight; Backstage removes the paper and lighting, recolors the ink pen blue, crops to the writing and drops partial lines at the photo's edge. Tested with Shivani's sample sheet (Dec 8). If it comes in sideways, use **Rotate** in the Needs queue.
+
+## Variety rules (from the Dec 11 audit)
+
+The feed should read like a magazine, not a template. These beat the scrapbook defaults above where they disagree.
+
+- **Cover types.** Every post picks one and is tagged with it in Backstage (`cover_type`), so saves and shares can be compared by type later:
+  1. `photo`: one photo fills 70%+ of the cover, headline over or under it.
+  2. `type`: type only, big headline, almost no decoration.
+  3. `flat-lay`: a hanger or flat-lay shot of real pieces.
+  4. `fabric`: one fabric close-up fills the frame.
+  5. `collage`: two to four outfit photos.
+  Never the same cover type twice in a row on the grid. Aim for roughly every other cover being photo-led.
+- **Notebook card:** once per post, not once per slide.
+- **Swatches:** the same colors appear at most twice per post (cover counts). Show them big once rather than small three times.
+- **Hex codes:** never on a slide. Color names only; hex codes go in the caption.
+- **Ratios:** no percentage bars. Write the ratio on the outfit photo with arrows to the pieces ("60 skirt, 30 top, 10 boots"), size the swatches to the ratio, or say it as a stylist's note ("mostly navy, a little brown"). Rotate between them.
+- **App slides:** don't repeat one layout. Until the app screens are ready, fill them with a photo of Shivani's pieces and "the app built this from my closet."
+- **Grid check:** before approving, preview the post on the 9-tile grid next to its neighbours.
 
 ## What the renderer checks
 
