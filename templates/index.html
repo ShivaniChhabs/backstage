@@ -18,13 +18,18 @@
       text-rendering: optimizeLegibility;
     }
 
-    /* Thin custom scrollbars — overrides Windows' wide native ones */
-    * { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--line-2); }
-    ::-webkit-scrollbar-corner { background: transparent; }
+    /* Scrollbars that are always visible on the cream background, so there's
+       something to grab on a mouse (and it's clear when there's more to see) */
+    /* Chrome and Safari draw these ::-webkit-scrollbar styles as classic, always-visible bars.
+       Don't set scrollbar-width/scrollbar-color for them: Chrome then ignores these and falls
+       back to macOS overlay scrollbars that hide until you scroll. Firefox gets its own rule. */
+    @-moz-document url-prefix() { * { scrollbar-color: rgba(107,99,88,.5) var(--paper-2); } }
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-track { background: var(--paper-2); }
+    ::-webkit-scrollbar-thumb { background: rgba(107,99,88,.45); border-radius: 10px;
+      border: 3px solid var(--paper-2); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(107,99,88,.75); }
+    ::-webkit-scrollbar-corner { background: var(--paper-2); }
 
     /* ── Sidebar ── */
     .sidebar {
@@ -342,24 +347,34 @@
     .img-responsive:hover { opacity: 0.88; }
 
     /* Carousel (Slides) */
+    /* Fits the 120px row: 72px slides + 10px scrollbar + the ‹ n slides › bar */
     .carousel-wrap {
       display: flex; gap: 5px; overflow-x: auto;
-      scroll-snap-type: x mandatory; padding-bottom: 6px;
-      scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+      scroll-snap-type: x mandatory; padding-bottom: 2px;
     }
-    .carousel-wrap::-webkit-scrollbar { height: 4px; }
-    .carousel-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+    .carousel-wrap::-webkit-scrollbar { height: 10px; }
+    .carousel-wrap::-webkit-scrollbar-thumb { background: rgba(107,99,88,.5); border-radius: 5px;
+      border: 2px solid var(--paper-2); }
     .carousel-slide {
-      flex: 0 0 80px; height: 100px;
+      flex: 0 0 58px; height: 72px;
       object-fit: cover; object-position: top;
       border-radius: 5px; cursor: zoom-in;
       border: 1px solid var(--line);
       scroll-snap-align: start; transition: opacity 0.15s;
     }
     .carousel-slide:hover { opacity: 0.88; }
-    .carousel-count {
-      font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right;
+    .cell-photo { height: 98px; max-width: 100%; object-fit: cover; border-radius: 5px;
+      border: 1px solid var(--line); cursor: zoom-in; display: block; }
+    .cell-photo:hover { opacity: .88; }
+    .carousel-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      font-size: 10px; color: var(--muted); margin-top: 1px; height: 16px;
     }
+    .carousel-bar button {
+      border: 1px solid var(--line); background: var(--card); color: var(--pen); border-radius: 4px;
+      font-size: 13px; line-height: 12px; width: 22px; height: 16px; cursor: pointer; padding: 0;
+    }
+    .carousel-bar button:hover { background: var(--sky-tint); }
 
     /* ── Editable cell dropdown ── */
     .select-cell {
@@ -675,7 +690,6 @@
     .feed-modal-carousel {
       display: flex; gap: 3px; overflow-x: auto;
       scroll-snap-type: x mandatory;
-      scrollbar-width: thin;
     }
     .feed-modal-carousel img {
       flex: 0 0 100%; height: 380px;
@@ -1058,11 +1072,28 @@
   // ── Default column widths ──
   // All columns default to 120px.
   // User manual resizes are saved to localStorage and override this.
-  function defaultWidth(col) { return 120; }
+  function defaultWidth(col) { return col === 'slides' ? 230 : 120; }   // slides: room for 3
+
+  function isPhotoUrl(u) {
+    return /^https?:\/\//.test(u) &&
+      (/\.(jpe?g|png|webp|gif|heic|avif)(\?|#|$)/i.test(u) || /res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(u));
+  }
+  function openColumnPhotos(ev, img) {
+    ev.stopPropagation();
+    const all = [...document.querySelectorAll(`#tbody img.cell-photo[data-col="${CSS.escape(img.dataset.col)}"]`)];
+    openLightbox(all.map(i => i.src), all.indexOf(img));
+  }
+
+  // ‹ › under a Slides cell: scroll the strip by about two slides.
+  function carouselScroll(ev, btn, dir) {
+    ev.stopPropagation();
+    const strip = btn.closest('.cell-wrap, td').querySelector('.carousel-wrap');
+    if (strip) strip.scrollBy({ left: dir * 126, behavior: 'smooth' });
+  }
 
   // ── Clear stale column widths from localStorage ──
   // Bump this version string any time default widths change, to force a reset.
-  const COL_WIDTHS_VERSION = 'v4';
+  const COL_WIDTHS_VERSION = 'v5';   // v5: wider Slides column
   try {
     if (localStorage.getItem('colWidthsVersion') !== COL_WIDTHS_VERSION) {
       // Remove all saved colWidths entries for every table
@@ -1418,7 +1449,18 @@
   }
 
   // ── Rows ──
+  // The table scrolls inside its own box. Size that box to end at the bottom of the
+  // window, so its bottom rows and horizontal scrollbar are always on screen, however
+  // tall the toolbar gets (filter and sort chips wrap onto more lines).
+  function fitTableHeight() {
+    const w = document.getElementById('table-wrap');
+    if (!w || w.style.display === 'none' || !w.offsetParent) return;
+    w.style.maxHeight = Math.max(240, window.innerHeight - w.getBoundingClientRect().top - 16) + 'px';
+  }
+  window.addEventListener('resize', fitTableHeight);
+
   function renderRows(rows) {
+    requestAnimationFrame(fitTableHeight);
     const tableName = document.getElementById('topbar-title').textContent;
     const isIdeasTable = tableName === 'Ideas';
     document.getElementById('tbody').innerHTML = rows.map(row =>
@@ -1675,7 +1717,11 @@
               onclick="openLightbox(JSON.parse(this.dataset.urls),${i})" data-urls="${escHtml(JSON.stringify(urls))}"
               onerror="this.style.display='none'">`).join('');
       return `<div class="carousel-wrap">${thumbs}</div>
-              <div class="carousel-count">${val.length} slides · scroll →</div>`;
+              <div class="carousel-bar">
+                <button onclick="carouselScroll(event,this,-1)" title="Earlier slides">‹</button>
+                <span>${urls.length} slide${urls.length > 1 ? 's' : ''} · click to open</span>
+                <button onclick="carouselScroll(event,this,1)" title="More slides">›</button>
+              </div>`;
     }
 
     // ── Single image attachment ([{url}] array) ──
@@ -1729,6 +1775,12 @@
         `</div>`;
     }
 
+    // Photo URLs (uploads, assets): a thumbnail. Clicking opens the viewer with every
+    // photo in this column, so you can arrow through them.
+    if (typeof val === 'string' && isPhotoUrl(val)) {
+      return `<img class="cell-photo" src="${escHtml(val)}" alt="" loading="lazy" data-col="${escHtml(col)}"
+                   onclick="openColumnPhotos(event, this)" onerror="this.replaceWith(Object.assign(document.createElement('a'),{href:this.src,target:'_blank',textContent:'View ↗'}))">`;
+    }
     // Other URLs
     if (typeof val === 'string' && val.startsWith('http')) {
       return `<div class="cell-url"><a href="${escHtml(val)}" target="_blank">View ↗</a></div>`;

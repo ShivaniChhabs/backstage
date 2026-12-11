@@ -17,6 +17,8 @@ A Fact is used only if it passes all eight. They're stored on each Fact as `rule
 | 7 | `no_gossip` | **No gossip** about real people's bodies or private lives | | Anyone's weight, relationships, health |
 | 8 | `one_sentence` | Fits in **one sentence** | | A paragraph that needs a "but" |
 
+**Prefer facts that change how you dress.** A myth check beats trivia like a stripe count. Shivani made that swap on the Tuesday Breton post.
+
 How to verify a fact: find the sources, add each as `{label, url}` on the Fact, tick each rule in `rule_check`, then tick `verified`. A fact can be rewritten on a slide for flow, but the meaning can't change, and a legend still has to say it's a legend.
 
 ## The three tip types

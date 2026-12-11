@@ -32,6 +32,17 @@ From the approved mockups:
 | "Ladies, listen up." | Addresses the reader as a type |
 | "Not your grandma's cardigan." | Tired construction, and a bit mean to grandma |
 
+## Notes and personal lines (from Shivani's reviews, Dec 5 to Dec 11)
+
+- **True to her.** Personal lines only claim what she actually wears or does. She doesn't vouch for horizontal stripes on herself. Real details are fair game: navy, chocolate and burgundy; the silk skirt she snatched up on Black Friday; trying things on past 10pm.
+- **Plain, finished sentences** in handwritten notes: "Start with something small." "Skip the accessories. Don't skip the steamer." "No logos, no prints. That's the whole point." No cutesy openers such as "Hear me out."
+- **A short aside in parentheses is fine:** "I'll wait. (I won't)"
+- **"-S" always sits on its own line** at the end of a handwritten note.
+- **Real double quotes** around quoted speech ("I just threw this on."), and check the handwriting font shows them.
+- **What the page offers:** something you can wear tomorrow, say at dinner, or use as the fun fact at your next work meeting.
+- **Naming:** the brand is What Should I Wear (@whatshouldiwear.app). In slide text call it "the app". Say "weekly challenge", never "Play".
+- No "save this" and no slide numbers.
+
 ## Jokes
 
 - One per slide at most, usually in the handwritten note or the last line of a paragraph.
