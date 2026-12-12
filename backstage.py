@@ -15,6 +15,10 @@ from datetime import date
 # ── Choices ───────────────────────────────────────────────────────────────────
 
 POST_STATUSES = ["Draft", "Needs you", "Approved", "Posted", "Unused"]
+TWEET_SLOTS = ["Morning", "Evening"]
+TWEET_STATUSES = ["Draft", "Needs you", "Approved", "Posted"]
+TWEET_FORMATS = ["Hook", "Fact", "Formula", "Tip", "List", "Thread", "Personal", "App"]
+TWEET_MAX = 280
 SERIES_NAMES = [
     "Color Formula", "Style or Color History", "Runway Reference",
     "Style Influence Code", "Weekly Challenge", "Outfit Repeater", "Color of the Year",
@@ -164,6 +168,25 @@ CORE_TABLES = [
             {"name": "description", "type": "longtext"},
         ],
     }),
+    ("tweets", {
+        # X posts, two a day (Morning, Evening), drawn from approved IG posts.
+        "name": "Tweets", "sort": "tweet_date",
+        "fields": [
+            {"name": "text", "type": "longtext"},
+            _link("post_id", "posts"),
+            {"name": "tweet_date", "type": "date"},
+            _sel("slot", TWEET_SLOTS),
+            _sel("status", TWEET_STATUSES),
+            _sel("format", TWEET_FORMATS),
+            {"name": "thread", "type": "longtext"},     # follow-up tweets for a Thread
+            {"name": "chars", "type": "number", "readonly": True},   # len(text), set by the server
+            {"name": "image", "type": "text"},          # which image to attach, in words
+            {"name": "image_url", "type": "url"},
+            {"name": "link", "type": "url"},
+            {"name": "slug", "type": "text"},
+            {"name": "notes", "type": "longtext"},
+        ],
+    }),
 ]
 CORE_IDS = frozenset(tid for tid, _ in CORE_TABLES)
 
@@ -176,6 +199,7 @@ RETIRED_FIELDS = {"series": {"weekday"}}   # Dec 10, 2026: weekday → rotation
 DEFAULTS = {
     "posts": {"status": "Draft"},
     "needs": {"status": "Open"},
+    "tweets": {"status": "Draft"},
 }
 
 
@@ -425,6 +449,15 @@ def _needs_rule(rec, before, lookup, rid):
         raise RuleError("A Needs row needs an ask, e.g. \"Write: trust the suede\"")
 
 
+def _tweets_rule(rec, before, lookup, rid):
+    text = (rec.get("text") or "").strip()
+    if not text:
+        raise RuleError("A tweet needs text")
+    if len(text) > TWEET_MAX:
+        raise RuleError(f"Tweets max out at {TWEET_MAX} characters (this one is {len(text)})")
+    return {"chars": len(text)} if rec.get("chars") != len(text) else {}
+
+
 TABLE_RULES = {
     "colors": _colors_rule,
     "formulas": _formulas_rule,
@@ -432,6 +465,7 @@ TABLE_RULES = {
     "tips": _tips_rule,
     "posts": _posts_rule,
     "needs": _needs_rule,
+    "tweets": _tweets_rule,
 }
 
 

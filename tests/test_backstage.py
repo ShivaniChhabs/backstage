@@ -72,8 +72,8 @@ class TestAuth(Base):
 class TestTables(Base):
     def test_core_tables(self):
         ids = [t["id"] for t in self.get("/api/tables")[1]]
-        self.assertEqual(ids[:8], ["posts", "needs", "colors", "formulas", "facts", "tips",
-                                   "assets", "series"])
+        self.assertEqual(ids[:9], ["posts", "needs", "colors", "formulas", "facts", "tips",
+                                   "assets", "series", "tweets"])
         sch = self.get("/api/schema/posts")[1]
         self.assertEqual(sch["fact_ids"], {"type": "link", "to": "facts", "multiple": True})
         self.assertEqual(sch["status"]["choices"],
@@ -227,6 +227,15 @@ class TestPostedAndUpload(Base):
     def test_cover_type(self):
         self.assertEqual(self.post("posts", {"title": "c", "cover_type": "collage"})[0], 201)
         self.assertEqual(self.post("posts", {"title": "c", "cover_type": "poster"})[0], 400)
+
+    def test_tweets(self):
+        code, body = self.post("tweets", {"text": "Navy, chocolate, burgundy.", "slot": "Morning"})
+        self.assertEqual(code, 201)
+        self.assertEqual(body["record"]["chars"], 26)
+        self.assertEqual(body["record"]["status"], "Draft")
+        self.assertEqual(self.post("tweets", {"text": "x" * 281})[0], 400)
+        self.assertEqual(self.post("tweets", {"slot": "Evening"})[0], 400)
+        self.assertEqual(self.post("tweets", {"text": "hi", "chars": 5})[0], 400)
 
     def test_pins(self):
         ok = [{"title": "Plaid vs tartan", "image_url": "https://x.test/p.png", "artboard": "Pin-a"}]
