@@ -77,6 +77,8 @@ CORE_TABLES = [
             {"name": "slides", "type": "json"},
             {"name": "caption", "type": "longtext"},
             {"name": "pinterest_title", "type": "text"},
+            # [{"title": str (max 100), "image_url": "https://...", "artboard": str}], 2:3 Pinterest pins
+            {"name": "pins", "type": "json"},
             {"name": "x_text", "type": "longtext"},
             _link("formula_id", "formulas"),
             _link("fact_ids", "facts", multiple=True),
@@ -395,6 +397,18 @@ def _posts_rule(rec, before, lookup, rid):
             url = s.get("image_url")
             if url is not None and not str(url).startswith(("http://", "https://")):
                 raise RuleError(f"slide {i}: image_url must start with https://")
+
+    pins = rec.get("pins")
+    if pins is not None:
+        if not isinstance(pins, list):
+            raise RuleError("pins must be a list of {title, image_url}")
+        for i, pin in enumerate(pins, 1):
+            if not isinstance(pin, dict) or set(pin) - {"title", "image_url", "artboard"}:
+                raise RuleError(f"pin {i}: allowed keys are title, image_url, artboard")
+            if not str(pin.get("image_url") or "").startswith(("http://", "https://")):
+                raise RuleError(f"pin {i}: image_url must start with https://")
+            if len(pin.get("title") or "") > 100:
+                raise RuleError(f"pin {i}: Pinterest titles max out at 100 characters")
 
     status = rec.get("status")
     if rid and status == "Posted" and before.get("status") not in ("Approved", "Posted"):

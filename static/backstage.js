@@ -481,6 +481,8 @@ function renderPostDetail() {
   const p = byId('posts', detailId);
   const slides = Array.isArray(p.slides) ? p.slides : [];
   const urls = slides.map(s => s.image_url).filter(Boolean);
+  const pins = (Array.isArray(p.pins) ? p.pins : []).filter(x => x && x.image_url);
+  const pinUrls = pins.map(x => x.image_url);
   const openNeeds = openNeedsFor(p._id);
   const f = p.formula_id ? byId('formulas', p.formula_id) : null;
   const seriesOpts = ['', ...BS.series.map(s => s.name)];
@@ -516,6 +518,15 @@ function renderPostDetail() {
         : `<div class="bs-thumb" style="width:180px">Slide ${i + 1}<br>${escHtml(s.template)}<br>not rendered</div>`).join('')
         : '<div class="bs-muted">No slides yet. /draft-week will add them.</div>'}</div>
     </div>
+
+    ${pins.length ? `<div class="bs-pins">
+      <b>Pinterest pins</b> <span class="bs-muted">${pins.length} · 1000×1500 · in the download zip</span>
+      <div class="bs-slides">${pins.map((pin, i) => `<div class="bs-pin">
+        <img class="bs-thumb" src="${escHtml(pin.image_url)}" alt="Pin ${i + 1}" onclick="openLightbox(${escHtml(JSON.stringify(pinUrls))}, ${i})">
+        <div class="bs-pin-title">${escHtml(pin.title || '')}</div>
+        <button class="bs-btn" onclick="copyText(${escHtml(JSON.stringify(pin.title || ''))}, this)">Copy title</button>
+      </div>`).join('')}</div>
+    </div>` : ''}
 
     ${openNeeds.length || true ? `<div class="bs-pd-needs">
       <b>${openNeeds.length ? `${openNeeds.length} open need${openNeeds.length > 1 ? 's' : ''}` : 'No open needs'}</b>
@@ -729,6 +740,14 @@ async function downloadForPosting(btn) {
       files.push({ name, data: new Uint8Array(await res.arrayBuffer()) });
     }
     files.push({ name: 'caption.txt', data: new TextEncoder().encode(caption) });
+    const pins = (p.pins || []).filter(x => x && x.image_url);
+    for (let i = 0; i < pins.length; i++) {
+      const res = await fetch(pins[i].image_url);
+      if (!res.ok) throw new Error(`Pin ${i + 1} would not download (${res.status})`);
+      files.push({ name: `pins/pin-${i + 1}.png`, data: new Uint8Array(await res.arrayBuffer()) });
+    }
+    if (pins.length) files.push({ name: 'pins/pin-titles.txt', data: new TextEncoder().encode(
+      pins.map((x, i) => `pin-${i + 1}.png\n${x.title || ''}\n`).join('\n')) });
     const blob = new Blob([makeZip(files)], { type: 'application/zip' });
     const slug = (p.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const a = document.createElement('a');
@@ -736,7 +755,7 @@ async function downloadForPosting(btn) {
     a.download = `${p.post_date || 'undated'}-${slug}.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    setMsg(`Downloaded ${slides.length} slide${slides.length > 1 ? 's' : ''}.${copied ? ' Caption copied.' : ' Copy the caption from caption.txt.'}`, 'ok');
+    setMsg(`Downloaded ${slides.length} slide${slides.length > 1 ? 's' : ''}${pins.length ? ` and ${pins.length} pins` : ''}.${copied ? ' Caption copied.' : ' Copy the caption from caption.txt.'}`, 'ok');
   } catch (e) {
     setMsg(e.message, 'err');
   } finally {

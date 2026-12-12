@@ -228,6 +228,13 @@ class TestPostedAndUpload(Base):
         self.assertEqual(self.post("posts", {"title": "c", "cover_type": "collage"})[0], 201)
         self.assertEqual(self.post("posts", {"title": "c", "cover_type": "poster"})[0], 400)
 
+    def test_pins(self):
+        ok = [{"title": "Plaid vs tartan", "image_url": "https://x.test/p.png", "artboard": "Pin-a"}]
+        self.assertEqual(self.post("posts", {"title": "p", "pins": ok})[0], 201)
+        self.assertEqual(self.post("posts", {"title": "p", "pins": [{"title": "t", "image_url": "ftp://x"}]})[0], 400)
+        self.assertEqual(self.post("posts", {"title": "p", "pins": [{"title": "x" * 101, "image_url": "https://x.test/p.png"}]})[0], 400)
+        self.assertEqual(self.post("posts", {"title": "p", "pins": [{"image_url": "https://x.test/p.png", "board": "b"}]})[0], 400)
+
     def test_posted_requires_approved(self):
         pid = self.ok_post("posts", {"title": "Ship it"})
         code, body = self.patch("posts", pid, {"status": "Posted"})
