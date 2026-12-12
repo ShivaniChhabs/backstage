@@ -810,6 +810,9 @@
     <div class="nav-item active" onclick="switchSection('calendar', this)">
       <span style="font-size:14px">📅</span> Calendar
     </div>
+    <div class="nav-item" onclick="switchSection('channels', this)">
+      <span style="font-size:14px">🗓️</span> All channels
+    </div>
     <div class="nav-item" onclick="switchSection('needs', this)">
       <span style="font-size:14px">✋</span> Needs queue <span class="bs-nav-count" id="needs-count"></span>
     </div>
@@ -961,6 +964,7 @@
 
   <!-- Needs queue (static/backstage.js) -->
   <div id="section-needs" style="display:none"><div class="content" id="needs-root"></div></div>
+  <div id="section-channels" style="display:none"><div class="content" id="channels-root"></div></div>
 
   <!-- Add Record Modal -->
   <div id="add-record-modal" class="modal-backdrop">
@@ -1055,6 +1059,9 @@
   </div>
 
   <!-- Post detail (static/backstage.js) -->
+  <div class="bs-modal-backdrop" id="ch-modal" onclick="if(event.target===this) closeChannelQuick()">
+    <div class="bs-modal" id="ch-modal-inner"></div>
+  </div>
   <div class="bs-modal-backdrop" id="post-modal" onclick="if(event.target===this) closePostDetail()">
     <div class="bs-modal" id="post-modal-inner"></div>
   </div>
@@ -1128,7 +1135,7 @@
 
   // ── Section switching ──
   function switchSection(section, el) {
-    ['table', 'calendar', 'feed', 'needs'].forEach(name => {
+    ['table', 'calendar', 'feed', 'needs', 'channels'].forEach(name => {
       document.getElementById('section-' + name).style.display = section === name ? '' : 'none';
     });
     document.getElementById('add-field-btn').style.display    = section === 'table'    ? '' : 'none';
@@ -1144,6 +1151,11 @@
       document.getElementById('topbar-title').textContent = 'Grid preview';
       document.getElementById('record-count').textContent = '';
       loadFeed();
+    }
+    if (section === 'channels') {
+      document.getElementById('topbar-title').textContent = 'All channels';
+      document.getElementById('record-count').textContent = '';
+      loadChannels();
     }
     if (section === 'needs') {
       document.getElementById('topbar-title').textContent = 'Needs queue';
@@ -1174,6 +1186,7 @@
     document.getElementById('section-calendar').style.display = 'none';
     document.getElementById('section-feed').style.display     = 'none';
     document.getElementById('section-needs').style.display    = 'none';
+    document.getElementById('section-channels').style.display = 'none';
     document.getElementById('add-field-btn').style.display    = '';
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     if (el) el.classList.add('active');

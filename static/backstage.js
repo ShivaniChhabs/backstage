@@ -9,7 +9,7 @@
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
-const BS = { posts: [], needs: [], series: [], formulas: [], facts: [], tips: [], assets: [], colors: [] };
+const BS = { tweets: [], pins: [], posts: [], needs: [], series: [], formulas: [], facts: [], tips: [], assets: [], colors: [] };
 
 async function bsLoad(...tables) {
   await Promise.all(tables.map(async t => {
@@ -78,6 +78,7 @@ function thumbHtml(post, cls = 'bs-thumb') {
 function refreshCurrentView() {
   const visible = id => document.getElementById(id).style.display !== 'none';
   if (visible('section-calendar')) loadCalendar();
+  else if (visible('section-channels')) loadChannels();
   else if (visible('section-feed')) loadFeed();
   else if (visible('section-needs')) loadNeedsQueue();
   else refreshNeedsCount();
@@ -812,3 +813,176 @@ function makeZip(files) {
   end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)]);
 }
+
+
+// ── All channels calendar: Instagram posts, Pinterest pins and tweets by day ──
+
+const CHANNELS = {
+  ig:  { label: 'IG',  name: 'Instagram' },
+  pin: { label: 'Pin', name: 'Pinterest' },
+  x:   { label: 'X',   name: 'X' },
+};
+let chOn = (() => { try { return JSON.parse(localStorage.getItem('bs_channels_on')) || { ig: true, pin: true, x: true }; }
+                    catch { return { ig: true, pin: true, x: true }; } })();
+let pinsTableId = null;
+let chQuick = null;   // {kind, id} shown in the quick view
+
+async function loadChannels() {
+  const now = new Date();
+  if (calYear === undefined) { calYear = now.getFullYear(); calMonth = now.getMonth(); }
+  try {
+    if (!pinsTableId) {
+      const r = await authFetch('/api/tables');
+      if (r.ok) pinsTableId = ((await r.json()).find(t => t.name === 'Pins') || {}).id || null;
+    }
+    await bsLoad('posts', 'tweets', 'needs');
+    if (pinsTableId) {
+      const r = await authFetch(`/api/records/${pinsTableId}`);
+      if (!r.ok) throw new Error(await errorText(r));
+      BS.pins = await r.json();
+    }
+  } catch (e) {
+    document.getElementById('channels-root').innerHTML = `<div class="bs-banner">Could not load: ${escHtml(e.message)}</div>`;
+    return;
+  }
+  renderChannels();
+}
+
+function changeChannelsMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderChannels();
+}
+
+function toggleChannel(ch) {
+  chOn[ch] = !chOn[ch];
+  try { localStorage.setItem('bs_channels_on', JSON.stringify(chOn)); } catch {}
+  renderChannels();
+}
+
+function channelItems() {
+  const items = [];
+  BS.posts.forEach(p => p.post_date && items.push({
+    ch: 'ig', id: p._id, date: p.post_date, order: 1, title: postLabel(p),
+    img: firstSlideUrl(p), status: p.status }));
+  BS.pins.forEach(p => p.pin_date && items.push({
+    ch: 'pin', id: p._id, date: p.pin_date, order: 2, title: p.title || 'Untitled pin',
+    img: ((p.slides || [])[0] || {}).image_url || null, status: p.status }));
+  BS.tweets.forEach(t => t.tweet_date && items.push({
+    ch: 'x', id: t._id, date: t.tweet_date, order: t.slot === 'Evening' ? 4 : 0,
+    title: t.text || '', tag: t.slot === 'Evening' ? 'X · PM' : t.slot === 'Morning' ? 'X · AM' : 'X',
+    img: t.image_url || null, status: t.status }));
+  return items.filter(i => chOn[i.ch]);
+}
+
+function renderChannels() {
+  const root = document.getElementById('channels-root');
+  const first = new Date(calYear, calMonth, 1);
+  const last = new Date(calYear, calMonth + 1, 0);
+  const start = new Date(first);
+  start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const todayIso = isoDate(new Date());
+
+  const byDate = {};
+  channelItems().forEach(i => (byDate[i.date] = byDate[i.date] || []).push(i));
+  const inMonth = Object.keys(byDate).filter(d => d.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`));
+  const counts = { ig: 0, pin: 0, x: 0 };
+  inMonth.forEach(d => byDate[d].forEach(i => counts[i.ch]++));
+
+  let html = `<div class="bs-toolbar">
+      <button class="bs-btn" onclick="changeChannelsMonth(-1)">&#8249;</button>
+      <h2>${MONTHS[calMonth]} ${calYear}</h2>
+      <button class="bs-btn" onclick="changeChannelsMonth(1)">&#8250;</button>
+      <div class="ch-toggles">${Object.entries(CHANNELS).map(([k, c]) =>
+        `<button class="ch-toggle ch-${k}${chOn[k] ? ' on' : ''}" onclick="toggleChannel('${k}')">${c.name}${chOn[k] ? ` <span>${counts[k]}</span>` : ''}</button>`).join('')}</div>
+    </div>`;
+  html += '<div class="bs-cal-grid ch-grid">';
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(d => html += `<div class="bs-cal-head">${d}</div>`);
+  for (let d = new Date(start); d <= last || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+    const iso = isoDate(d);
+    const items = (byDate[iso] || []).sort((a, b) => a.order - b.order);
+    html += `<div class="bs-cal-day ch-day${d.getMonth() === calMonth ? '' : ' outside'}${iso === todayIso ? ' today' : ''}${items.length ? '' : ' empty'}">
+      <div class="bs-cal-num"><span>${DAY_NAMES[d.getDay()]} ${d.getDate()}</span></div>`;
+    items.forEach(i => {
+      const click = i.ch === 'ig' ? `openPostDetail('${i.id}')` : `openChannelQuick('${i.ch}','${i.id}')`;
+      html += `<div class="ch-item ch-${i.ch}" onclick="${click}" title="${escHtml(i.title)}">
+        ${i.img ? `<img class="ch-thumb" src="${escHtml(i.img)}" alt="" loading="lazy">` : `<div class="ch-thumb"></div>`}
+        <div class="ch-body">
+          <div class="ch-line"><span class="ch-tag">${i.tag || CHANNELS[i.ch].label}</span><span class="ch-dot ${statusDotClass(i.status)}" title="${escHtml(i.status || '')}"></span></div>
+          <div class="ch-title">${escHtml(i.title)}</div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  root.innerHTML = html;
+}
+
+function statusDotClass(status) {
+  return { 'Posted': 'posted', 'Approved': 'approved', 'Needs you': 'needs' }[status] || 'draft';
+}
+
+function openChannelQuick(kind, id) {
+  chQuick = { kind, id };
+  renderChannelQuick();
+  document.getElementById('ch-modal').classList.add('open');
+}
+
+function closeChannelQuick() {
+  document.getElementById('ch-modal').classList.remove('open');
+  chQuick = null;
+}
+
+function renderChannelQuick() {
+  const { kind, id } = chQuick;
+  const r = (kind === 'x' ? BS.tweets : BS.pins).find(x => x._id === id);
+  if (!r) return;
+  const post = r.post_id ? byId('posts', r.post_id) : null;
+  const img = kind === 'x' ? r.image_url : ((r.slides || [])[0] || {}).image_url;
+  const main = kind === 'x' ? (r.text || '') : (r.title || '');
+  const extra = kind === 'x' ? (r.thread || '') : (r.description || '');
+  const statuses = ['Draft', 'Needs you', 'Approved', 'Posted'];
+  document.getElementById('ch-modal-inner').innerHTML = `
+    <div class="bs-pd-head">
+      <b style="flex:1">${kind === 'x' ? `Tweet · ${fmtDate(r.tweet_date)}${r.slot ? ', ' + escHtml(r.slot) : ''}` : `Pin · ${fmtDate(r.pin_date)}${r.board ? ' · ' + escHtml(r.board) : ''}`}</b>
+      <button class="bs-close" onclick="closeChannelQuick()" aria-label="Close">✕</button>
+    </div>
+    <div class="ch-quick">
+      ${img ? `<img class="ch-quick-img ${kind}" src="${escHtml(img)}" alt="" onclick="openLightbox(${escHtml(JSON.stringify([img]))}, 0)">` : ''}
+      <div class="ch-quick-body">
+        <div class="ch-quick-text">${escHtml(main)}</div>
+        ${kind === 'x' ? `<div class="bs-muted">${main.length}/280${r.format ? ' · ' + escHtml(r.format) : ''}</div>` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="bs-btn primary" onclick="copyText(${escHtml(JSON.stringify(main))}, this)">${kind === 'x' ? 'Copy tweet' : 'Copy title'}</button>
+          ${extra ? `<button class="bs-btn" onclick="copyText(${escHtml(JSON.stringify(extra))}, this)">${kind === 'x' ? 'Copy thread' : 'Copy description'}</button>` : ''}
+          ${img ? `<a class="bs-btn" href="${escHtml(img)}" target="_blank" rel="noopener" download>Open image</a>` : ''}
+        </div>
+        ${extra ? `<div class="ch-quick-extra">${escHtml(extra)}</div>` : ''}
+        ${kind === 'pin' && r.link ? `<div class="bs-muted">Link: ${escHtml(r.link)}</div>` : ''}
+        ${post ? `<div class="bs-muted">From the IG post <a href="#" onclick="closeChannelQuick();openPostDetail('${post._id}');return false">${escHtml(postLabel(post))}</a></div>` : ''}
+        <div class="bs-field"><label>Status</label>
+          <select onchange="setChannelStatus(this.value)">${statuses.map(s => `<option${s === r.status ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
+        ${r.notes ? `<div class="bs-muted">${escHtml(r.notes)}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+async function setChannelStatus(status) {
+  const { kind, id } = chQuick;
+  const table = kind === 'x' ? 'tweets' : pinsTableId;
+  try {
+    const rec = await bsPatch(table, id, { status });
+    const list = kind === 'x' ? BS.tweets : BS.pins;
+    list[list.findIndex(x => x._id === id)] = rec;
+    renderChannelQuick();
+    renderChannels();
+  } catch (e) {
+    alert('Could not save: ' + e.message);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && chQuick) closeChannelQuick();
+});
